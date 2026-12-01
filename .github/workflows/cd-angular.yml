@@ -47,7 +47,7 @@ on:
       AWS_ROLE_ARN:
         required: false
       PAT_TOKEN:
-        required: true   # Token para abrir PR
+        required: false  # Necessario para atualizacoes em outros repositorios.
 
 jobs:
   deploy:
@@ -73,7 +73,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          token: ${{ secrets.PAT_TOKEN }}
+          token: ${{ secrets.PAT_TOKEN || github.token }}
 
       - name: Checkout infra workflow repository
         uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
           repository: vyracare/vyracare-infra-pipes-angular
           ref: main
           path: .infra-pipes-angular
-          token: ${{ secrets.PAT_TOKEN }}
+          token: ${{ secrets.PAT_TOKEN || github.token }}
 
       # Setup Node.js
       - name: Setup Node.js
