@@ -251,6 +251,8 @@ jobs:
           echo "REPO_NAME=$repo_name" >> $GITHUB_ENV
           echo "S3_BUCKET_NAME=$bucket_name" >> $GITHUB_ENV
           echo "CLOUDFRONT_COMMENT=$cloudfront_comment" >> $GITHUB_ENV
+          # Never reuse an inherited distribution ID from another environment.
+          echo "CLOUDFRONT_ID=" >> $GITHUB_ENV
           echo "Bucket name resolved to: $bucket_name"
           echo "CloudFront comment resolved to: $cloudfront_comment"
 
@@ -272,11 +274,11 @@ jobs:
             --arg path_prefix "$cloudfront_path_prefix" '
               (
                 [.DistributionList.Items[]?
-                  | select(.Comment == $comment and (.Origins.Items[]?.DomainName | contains($bucket)))
+                  | select(.Comment == $comment and (.Origins.Items[]?.DomainName | startswith($bucket + ".s3")))
                 ][0].Id
               ) // (
                 [.DistributionList.Items[]?
-                  | select((.Origins.Items[]?.DomainName | contains($bucket)) and ((.Origins.Items[0].OriginPath // "") | startswith($path_prefix)))
+                  | select((.Origins.Items[]?.DomainName | startswith($bucket + ".s3")) and ((.Origins.Items[0].OriginPath // "") | startswith($path_prefix)))
                 ][0].Id
               ) // empty
             ' | head -n 1)
@@ -284,7 +286,7 @@ jobs:
           existing_oai_id=$(aws cloudfront list-distributions | jq -r \
             --arg bucket "$bucket_name" '
               [.DistributionList.Items[]?
-                | select(.Origins.Items[]?.DomainName | contains($bucket))
+                | select(.Origins.Items[]?.DomainName | startswith($bucket + ".s3"))
                 | .Origins.Items[0].S3OriginConfig.OriginAccessIdentity
               ][0] // empty
             ' | sed 's#origin-access-identity/cloudfront/##')
