@@ -23,6 +23,11 @@ on:
         description: 'Account owner do domain no AWS CodeArtifact'
         required: false
         type: string
+      hml-isolated-bucket:
+        description: 'Usa bucket separado com sufixo -hml para homologacao'
+        required: false
+        default: false
+        type: boolean
       publish-mobile-update:
         description: 'Publica o artefato do shell e notifica o orquestrador mobile'
         required: false
@@ -120,7 +125,11 @@ jobs:
             echo "DEPLOY_ENV=hml" >> $GITHUB_ENV
             echo "MOBILE_CHANNEL=hml" >> $GITHUB_ENV
             echo "DEPLOY_PATH_PREFIX=blue" >> $GITHUB_ENV
-            echo "RESOURCE_SUFFIX=" >> $GITHUB_ENV
+            if [ "${{ inputs.hml-isolated-bucket }}" = "true" ]; then
+              echo "RESOURCE_SUFFIX=-hml" >> $GITHUB_ENV
+            else
+              echo "RESOURCE_SUFFIX=" >> $GITHUB_ENV
+            fi
             echo "BUILD_CONFIGURATION=hml" >> $GITHUB_ENV
           else
             echo "DEPLOY_ENV=dev" >> $GITHUB_ENV
