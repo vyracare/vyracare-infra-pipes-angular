@@ -31,6 +31,11 @@ on:
         required: false
         default: false
         type: boolean
+      oidc-environment-pilot:
+        description: Verify OIDC claims from the isolated GitHub environment
+        required: false
+        default: false
+        type: boolean
     secrets:
       AWS_ACCESS_KEY_ID:
         required: false
@@ -40,6 +45,31 @@ on:
         required: false
 
 jobs:
+  oidc-environment-pilot:
+    if: ${{ inputs.oidc-environment-pilot }}
+    runs-on: ubuntu-latest
+    environment: nf-oidc-pilot
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout workflow sources
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .infra-pipes-angular
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+      - name: Verify isolated environment OIDC claims
+        env:
+          EXPECTED_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          EXPECTED_OIDC_MODE: environment
+        run: node .infra-pipes-angular/scripts/verify-github-oidc.cjs
+
   build:
     runs-on: ubuntu-latest
     outputs:
