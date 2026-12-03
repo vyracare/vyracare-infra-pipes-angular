@@ -176,7 +176,7 @@ jobs:
           fi
 
       - name: Validate output resolver
-        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs
+        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs
 
       - name: Build Angular App
         run: npm run build -- --configuration "${BUILD_CONFIGURATION}"
