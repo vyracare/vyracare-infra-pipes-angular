@@ -19,18 +19,20 @@ async function verifyRemote(root,plan,fetcher){
 }
 async function promote(options){
  const {root,commit,environment,origin,bucket,expected,store,fetcher=fetch}=options;
- if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || environment!=='dev' || !/^https:\/\/[a-z0-9]+\.cloudfront\.net$/.test(origin||''))throw Error('Only the isolated dev pilot is supported');
+ if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || !['dev','hml','production'].includes(environment) || !/^https:\/\/[a-z0-9]+\.cloudfront\.net$/.test(origin||''))throw Error('Only an isolated pilot is supported');
  if(expected!=='create'&&!validEtag(expected))throw Error('Expected ETag or create is required');
  const plan=planVersionedRelease(root,commit,environment,origin);
  await verifyRemote(root,plan,fetcher);
  const body=JSON.stringify({nativeEntry:plan.nativeEntry,environment,revision:crypto.randomUUID()});
- await store.put({bucket,key:'pointers/dev/current.json',body,ifMatch:expected==='create'?undefined:expected,ifNoneMatch:expected==='create'?'*':undefined});
+ await store.put({bucket,key:`pointers/${environment}/current.json`,body,ifMatch:expected==='create'?undefined:expected,ifNoneMatch:expected==='create'?'*':undefined});
  return {entry:plan.nativeEntry,revision:JSON.parse(body).revision};
 }
-function awsStore(){return {put:async ({bucket,key,body,ifMatch,ifNoneMatch})=>{
- if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || key!=='pointers/dev/current.json' || !((validEtag(ifMatch) && !ifNoneMatch) || (!ifMatch && ifNoneMatch==='*')))throw Error('Invalid pilot conditional write');
+function awsStore(environment='dev'){
+ if(!['dev','hml','production'].includes(environment))throw Error('Invalid pilot environment');
+ return {put:async ({bucket,key,body,ifMatch,ifNoneMatch})=>{
+ if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || key!==`pointers/${environment}/current.json` || !((validEtag(ifMatch) && !ifNoneMatch) || (!ifMatch && ifNoneMatch==='*')))throw Error('Invalid pilot conditional write');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vyracare-pointer-'));const file=path.join(dir,'pointer.json');
  try{fs.writeFileSync(file,body);const args=['s3api','put-object','--bucket',bucket,'--key',key,'--body',file,'--content-type','application/json','--cache-control','no-cache',...(ifMatch?['--if-match',ifMatch]:['--if-none-match',ifNoneMatch])];cp.execFileSync(process.platform==='win32'?'aws.exe':'aws',args,{stdio:'pipe'});}finally{fs.rmSync(dir,{recursive:true,force:true})}
  }};}
-if(require.main===module){const [root,commit,environment,origin,bucket,expected]=process.argv.slice(2);promote({root,commit,environment,origin,bucket,expected,store:awsStore()}).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error('Pilot promotion failed:',e.message);process.exitCode=1})}
+if(require.main===module){const [root,commit,environment,origin,bucket,expected]=process.argv.slice(2);promote({root,commit,environment,origin,bucket,expected,store:awsStore(environment)}).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error('Pilot promotion failed:',e.message);process.exitCode=1})}
 module.exports={promote,verifyRemote,awsStore};

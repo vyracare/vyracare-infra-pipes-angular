@@ -43,3 +43,5 @@ A ordem dos argumentos do ensaio integrado é: `bucket`, `origem HTTPS CloudFron
 `iam-simulation.cjs` consulta o IAM Policy Simulator com dados sintéticos; ele não cria recursos, mas exige permissão `iam:SimulateCustomPolicy`. `iam-validate.cjs` consulta o IAM Access Analyzer e exige `access-analyzer:ValidatePolicy`. O acesso desta sessão ao simulador funcionou; a validação pelo Access Analyzer retornou AccessDenied e precisa ser executada por identidade autorizada. A separação efetiva depende de proteger os workflows fixados, os ambientes GitHub, o bucket e o caminho de emergência, além de comprovar as claims OIDC reais.
 
 O desenho propõe pointers/<ambiente>/current.json, enquanto o ensaio anterior usou current.json na raiz; o publicador e o shell precisam ser adaptados e testados antes de qualquer adoção.
+
+As pol?ticas de hml e production foram exercitadas apenas em buckets descart?veis com dados sint?ticos. O ensaio completo com CloudFront e shell continua limitado a dev; valide a integra??o de cada ambiente antes de qualquer ado??o.
