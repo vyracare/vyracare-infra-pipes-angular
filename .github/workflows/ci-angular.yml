@@ -36,6 +36,10 @@ on:
         required: false
         default: false
         type: boolean
+      oidc-pilot-role-arn:
+        description: Optional zero-permission temporary role for the isolated OIDC test
+        required: false
+        type: string
     secrets:
       AWS_ACCESS_KEY_ID:
         required: false
@@ -69,6 +73,31 @@ jobs:
           EXPECTED_WORKFLOW_SHA: ${{ job.workflow_sha }}
           EXPECTED_OIDC_MODE: environment
         run: node .infra-pipes-angular/scripts/verify-github-oidc.cjs
+      - name: Validate temporary pilot role name
+        if: ${{ inputs.oidc-pilot-role-arn != '' }}
+        env:
+          PILOT_ROLE_ARN: ${{ inputs.oidc-pilot-role-arn }}
+        run: |
+          set -euo pipefail
+          [[ "$PILOT_ROLE_ARN" =~ ^arn:aws:iam::510253726006:role/vyracare-nf-oidc-pilot-[a-f0-9]{12}$ ]]
+      - name: Assume temporary zero-permission role
+        if: ${{ inputs.oidc-pilot-role-arn != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ inputs.oidc-pilot-role-arn }}
+          role-session-name: nf-oidc-pilot
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Verify assumed identity
+        if: ${{ inputs.oidc-pilot-role-arn != '' }}
+        env:
+          PILOT_ROLE_ARN: ${{ inputs.oidc-pilot-role-arn }}
+        run: |
+          set -euo pipefail
+          actual=$(aws sts get-caller-identity --query Arn --output text)
+          role_name="${PILOT_ROLE_ARN##*/}"
+          [[ "$actual" == "arn:aws:sts::510253726006:assumed-role/${role_name}/nf-oidc-pilot" ]]
+          echo "Temporary pilot role assumed successfully."
 
   build:
     runs-on: ubuntu-latest
