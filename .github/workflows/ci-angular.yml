@@ -181,7 +181,7 @@ jobs:
           fi
 
       - name: Validate output resolver
-        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs
+        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs .infra-pipes-angular/scripts/plan-dual-publication.test.cjs
 
       - name: Build dual Federation package (experimental, no deploy)
         if: ${{ inputs.dual-federation }}
@@ -197,6 +197,7 @@ jobs:
           node .infra-pipes-angular/scripts/build-dual.cjs "$PROJECT" "$BUILD_CONFIGURATION" "$GITHUB_SHA" "$BUILD_PATH"
           test -f "$BUILD_PATH/remoteEntry.js"
           test -f "$BUILD_PATH/native/remoteEntry.json"
+          node .infra-pipes-angular/scripts/plan-dual-publication.cjs "$BUILD_PATH" "$GITHUB_SHA" "$BUILD_CONFIGURATION" > /dev/null
           echo "BUILD_PATH=$BUILD_PATH" >> "$GITHUB_ENV"
           echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
