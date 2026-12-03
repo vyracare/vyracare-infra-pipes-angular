@@ -1,9 +1,9 @@
-﻿'use strict';
-// Experimental dashboard check: compiled API URLs must match the source environment in both formats.
+'use strict';
+// Experimental dual bundle check: compiled API URLs must match the source environment in both formats.
 const fs=require('node:fs');const path=require('node:path');
 function jsFiles(root){return fs.readdirSync(root,{withFileTypes:true}).flatMap(e=>{const f=path.join(root,e.name);if(e.isSymbolicLink())throw Error('Symlinks are not supported');return e.isDirectory()?jsFiles(f):e.isFile()&&f.endsWith('.js')?[f]:[]})}
 function verifyBundle(root,source){
- const expected=[...source.matchAll(/\b\w+ApiUrl\s*:\s*'([^']+)'/g)].map(m=>m[1]);
+ const expected=[...source.matchAll(/\b(?:apiUrl|\w+ApiUrl)\s*:\s*'([^']+)'/g)].map(m=>m[1]);
  if(expected.length===0 || expected.some(url=>!/^https:\/\/[a-z0-9]+\.execute-api\.us-east-1\.amazonaws\.com\/api\/[a-z]+$/.test(url)))throw Error('Invalid environment API configuration');
  const unique=[...new Set(expected)].sort();
  for(const [name,dir] of [['legacy',root],['native',path.join(root,'native')]]){
