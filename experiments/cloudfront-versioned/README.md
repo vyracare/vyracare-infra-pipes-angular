@@ -35,3 +35,11 @@ O ensaio não cobre autenticação real, CSP das aplicações, WebView ou promo�
 A sessão e as APIs são simuladas. Um build de shell apontando para o domínio temporário não deve ser commitado nem publicado. Ao finalizar, confira nomes e objetos, remova a política do piloto, limpe somente os prefixos e ponteiro identificados e destrua os recursos pelo estado Terraform isolado. Confirme a remoção da distribuição e do bucket.
 
 A ordem dos argumentos do ensaio integrado é: `bucket`, `origem HTTPS CloudFront`, `diretório do pacote anterior`, `diretório do pacote novo` e `diretório browser do shell`. Configure `NODE_PATH` para localizar `playwright-core` e, se necessário, `CHROME_PATH`. O primeiro ponteiro deve estar ausente; o ensaio falha em vez de sobrescrever um ponteiro preexistente.
+
+## Desenho de IAM (sem implantação)
+
+`release-iam-design.cjs` produz políticas ilustrativas separadas para upload e promoção, limitadas ao bucket de piloto, ao prefixo de ambiente e a workflows reutilizáveis distintos fixados por SHA. A confiança OIDC considera repositório, ambiente, branch, audiência e `job_workflow_ref` exatos. Os nomes de ambientes, branches e arquivos de workflow são hipóteses de desenho e precisam ser alinhados com a esteira real. Não cria papéis, não concede permissões e não substitui políticas de bucket, revisão de segurança ou validação do token OIDC real.
+
+`iam-simulation.cjs` consulta o IAM Policy Simulator com dados sintéticos; ele não cria recursos, mas exige permissão `iam:SimulateCustomPolicy`. `iam-validate.cjs` consulta o IAM Access Analyzer e exige `access-analyzer:ValidatePolicy`. O acesso desta sessão ao simulador funcionou; a validação pelo Access Analyzer retornou AccessDenied e precisa ser executada por identidade autorizada. A separação efetiva depende de proteger os workflows fixados, os ambientes GitHub, o bucket e o caminho de emergência, além de comprovar as claims OIDC reais.
+
+O desenho propõe pointers/<ambiente>/current.json, enquanto o ensaio anterior usou current.json na raiz; o publicador e o shell precisam ser adaptados e testados antes de qualquer adoção.

@@ -1,0 +1,22 @@
+﻿'use strict';
+// Design-only IAM policies. No AWS resources or credentials are created.
+const environments={dev:{ref:'refs/heads/develop',githubEnvironment:'dev'},hml:{ref:'refs/heads/release',githubEnvironment:'hml'},production:{ref:'refs/heads/main',githubEnvironment:'production'}};
+function releaseIamDesign({account,bucket,environment,uploaderWorkflow,promoterWorkflow}){
+ if(!/^\d{12}$/.test(account||'') || !/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || !Object.hasOwn(environments,environment))throw Error('Invalid pilot account, bucket or environment');
+ const pattern=/^vyracare\/vyracare-infra-pipes-angular\/\.github\/workflows\/[a-z0-9-]+\.yml@[a-f0-9]{40}$/;
+ if(!pattern.test(uploaderWorkflow||'') || !pattern.test(promoterWorkflow||'') || uploaderWorkflow===promoterWorkflow)throw Error('Two distinct pinned reusable workflows are required');
+ const config=environments[environment],repo='vyracare/vyracare-app-dashboard-mfe',arn=`arn:aws:s3:::${bucket}`;
+ const trust=workflow=>({Version:'2012-10-17',Statement:[{Effect:'Allow',Principal:{Federated:`arn:aws:iam::${account}:oidc-provider/token.actions.githubusercontent.com`},Action:'sts:AssumeRoleWithWebIdentity',Condition:{StringEquals:{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':`repo:${repo}:environment:${config.githubEnvironment}`,'token.actions.githubusercontent.com:ref':config.ref,'token.actions.githubusercontent.com:job_workflow_ref':workflow}}}]});
+ const uploader={Version:'2012-10-17',Statement:[
+  {Sid:'ReadReleaseObjects',Effect:'Allow',Action:'s3:GetObject',Resource:`${arn}/releases/${environment}/*`},
+  {Sid:'CreateReleaseObjects',Effect:'Allow',Action:'s3:PutObject',Resource:`${arn}/releases/${environment}/*`,Condition:{StringEquals:{'s3:if-none-match':'*'}}}
+ ]};
+ const pointer=`${arn}/pointers/${environment}/current.json`;
+ const promoter={Version:'2012-10-17',Statement:[
+  {Sid:'ReadPointer',Effect:'Allow',Action:'s3:GetObject',Resource:pointer},
+  {Sid:'CreatePointer',Effect:'Allow',Action:'s3:PutObject',Resource:pointer,Condition:{StringEquals:{'s3:if-none-match':'*'}}},
+  {Sid:'UpdatePointerConditionally',Effect:'Allow',Action:'s3:PutObject',Resource:pointer,Condition:{Null:{'s3:if-match':'false'}}}
+ ]};
+ return {uploader:{trust:trust(uploaderWorkflow),permissions:uploader},promoter:{trust:trust(promoterWorkflow),permissions:promoter}};
+}
+module.exports={releaseIamDesign};
