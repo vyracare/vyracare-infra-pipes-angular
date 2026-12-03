@@ -1,0 +1,3 @@
+﻿'use strict';
+const {test}=require('node:test');const assert=require('node:assert/strict');const {pilotGuardrails}=require('./guardrails.cjs');
+test('limits policy generation to isolated buckets and denies unsafe operations',()=>{assert.throws(()=>pilotGuardrails('production'),/isolated/);const p=pilotGuardrails('vyracare-nf-pilot-123456abcdef');assert.equal(p.Statement.length,3);assert.equal(p.Statement[0].Condition.Null['s3:if-match'],'true');assert.equal(p.Statement[0].Condition.Null['s3:if-none-match'],'true');assert.equal(p.Statement[1].Condition.Null['s3:if-none-match'],'true');assert.ok(p.Statement[2].Action.includes('s3:DeleteObject'));assert.ok(p.Statement.every(s=>s.Effect==='Deny'));});
