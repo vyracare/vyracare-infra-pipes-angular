@@ -45,3 +45,9 @@ A ordem dos argumentos do ensaio integrado é: `bucket`, `origem HTTPS CloudFron
 O desenho propõe pointers/<ambiente>/current.json, enquanto o ensaio anterior usou current.json na raiz; o publicador e o shell precisam ser adaptados e testados antes de qualquer adoção.
 
 As pol?ticas de hml e production foram exercitadas apenas em buckets descart?veis com dados sint?ticos. O ensaio completo com CloudFront e shell continua limitado a dev; valide a integra??o de cada ambiente antes de qualquer ado??o.
+
+## Ensaio IAM/OIDC com responsabilidades separadas
+
+Os workflows reutilizáveis `pilot-iam-uploader.yml` e `pilot-iam-promoter.yml` exercitam papéis temporários distintos no GitHub Environment isolado. Ambos validam nomes de bucket e papel antes de qualquer escrita e aceitam apenas recursos de piloto. O teste de upload verifica gravação e leitura da release e recusa de ponteiro, outro ambiente e escrita incondicional; o teste de promoção verifica criação e atualização condicional do ponteiro, ETag antigo, e recusa de escrita em release e outro ambiente.
+
+A execução exige provisionamento temporário de bucket, políticas e papéis com confiança OIDC restrita às referências exatas dos workflows, além das variáveis temporárias do chamador. Nenhum recurso é criado ou removido automaticamente. Após o ensaio, confirme os recursos e objetos esperados, remova variáveis, políticas, objetos, bucket e papéis específicos, e verifique sua ausência. Não use contas, buckets ou papéis de ambiente. O sucesso desse ensaio não substitui IAM Access Analyzer, políticas combinadas reais, auditoria, lifecycle nem autenticação da aplicação.
