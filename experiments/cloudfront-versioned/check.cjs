@@ -1,5 +1,5 @@
 ﻿'use strict';
-// Isolated integration test. Only writes current.json in a specifically named pilot bucket.
+// Isolated integration test. Only writes pointers/dev/current.json in a specifically named pilot bucket.
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const crypto=require('node:crypto');const cp=require('node:child_process');
 const [bucket,origin,oldPrefix,newPrefix]=process.argv.slice(2);
 if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || !/^https:\/\/[a-z0-9]+\.cloudfront\.net$/.test(origin||'') || ![oldPrefix,newPrefix].every(p=>/^releases\/dev\/[a-f0-9]{40}\/[a-f0-9]{64}$/.test(p||'')) || oldPrefix===newPrefix)throw Error('Invalid isolated pilot arguments');
@@ -27,9 +27,9 @@ async function verify(prefix){
 }
 function setPointer(prefix){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vyracare-pointer-'));const file=path.join(dir,'current.json');
- try {fs.writeFileSync(file,JSON.stringify({nativeEntry:`${origin}/${prefix}/native/remoteEntry.json`}));const aws=process.platform==='win32'?'aws.exe':'aws';cp.execFileSync(aws,['s3api','put-object','--bucket',bucket,'--key','current.json','--body',file,'--content-type','application/json','--cache-control','no-cache'],{stdio:'ignore'});}finally{fs.rmSync(dir,{recursive:true,force:true})}
+ try {fs.writeFileSync(file,JSON.stringify({nativeEntry:`${origin}/${prefix}/native/remoteEntry.json`}));const aws=process.platform==='win32'?'aws.exe':'aws';cp.execFileSync(aws,['s3api','put-object','--bucket',bucket,'--key','pointers/dev/current.json','--body',file,'--content-type','application/json','--cache-control','no-cache'],{stdio:'ignore'});}finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
-async function pointer(expected){const res=await request('current.json','application/json');const p=await res.json();if(p.nativeEntry!==`${origin}/${expected}/native/remoteEntry.json`)throw Error('Unexpected release pointer')}
+async function pointer(expected){const res=await request('pointers/dev/current.json','application/json');const p=await res.json();if(p.nativeEntry!==`${origin}/${expected}/native/remoteEntry.json`)throw Error('Unexpected release pointer')}
 (async()=>{
  const first=await verify(oldPrefix);await verify(newPrefix);
  setPointer(oldPrefix);await pointer(oldPrefix);setPointer(newPrefix);await pointer(newPrefix);

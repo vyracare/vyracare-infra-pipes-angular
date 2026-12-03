@@ -12,10 +12,10 @@ try{
  reject('AccessDenied',()=>put(release));
  put(release,['--if-none-match','*']);reject('PreconditionFailed',()=>put(release,['--if-none-match','*']));
  reject('AccessDenied',()=>call(['delete-object','--bucket',bucket,'--key',release]));
- reject('AccessDenied',()=>put('current.json'));
- put('current.json',['--if-none-match','*']);const etag=JSON.parse(call(['head-object','--bucket',bucket,'--key','current.json'])).ETag;
- fs.writeFileSync(file,JSON.stringify({revision:'second'}));put('current.json',['--if-match',etag]);
- reject('PreconditionFailed',()=>put('current.json',['--if-match',etag]));
- reject('AccessDenied',()=>call(['delete-object','--bucket',bucket,'--key','current.json']));
+ reject('AccessDenied',()=>put('pointers/dev/current.json'));
+ put('pointers/dev/current.json',['--if-none-match','*']);const etag=JSON.parse(call(['head-object','--bucket',bucket,'--key','pointers/dev/current.json'])).ETag;
+ fs.writeFileSync(file,JSON.stringify({revision:'second'}));put('pointers/dev/current.json',['--if-match',etag]);
+ reject('PreconditionFailed',()=>put('pointers/dev/current.json',['--if-match',etag]));
+ reject('AccessDenied',()=>call(['delete-object','--bucket',bucket,'--key','pointers/dev/current.json']));
  console.log(JSON.stringify({success:true,unconditionalWritesDenied:true,releaseOverwriteDenied:true,stalePointerDenied:true,deletionsDenied:true}));
 }finally{fs.rmSync(dir,{recursive:true,force:true})}

@@ -24,11 +24,11 @@ async function promote(options){
  const plan=planVersionedRelease(root,commit,environment,origin);
  await verifyRemote(root,plan,fetcher);
  const body=JSON.stringify({nativeEntry:plan.nativeEntry,environment,revision:crypto.randomUUID()});
- await store.put({bucket,key:'current.json',body,ifMatch:expected==='create'?undefined:expected,ifNoneMatch:expected==='create'?'*':undefined});
+ await store.put({bucket,key:'pointers/dev/current.json',body,ifMatch:expected==='create'?undefined:expected,ifNoneMatch:expected==='create'?'*':undefined});
  return {entry:plan.nativeEntry,revision:JSON.parse(body).revision};
 }
 function awsStore(){return {put:async ({bucket,key,body,ifMatch,ifNoneMatch})=>{
- if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || key!=='current.json' || !((validEtag(ifMatch) && !ifNoneMatch) || (!ifMatch && ifNoneMatch==='*')))throw Error('Invalid pilot conditional write');
+ if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || key!=='pointers/dev/current.json' || !((validEtag(ifMatch) && !ifNoneMatch) || (!ifMatch && ifNoneMatch==='*')))throw Error('Invalid pilot conditional write');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vyracare-pointer-'));const file=path.join(dir,'pointer.json');
  try{fs.writeFileSync(file,body);const args=['s3api','put-object','--bucket',bucket,'--key',key,'--body',file,'--content-type','application/json','--cache-control','no-cache',...(ifMatch?['--if-match',ifMatch]:['--if-none-match',ifNoneMatch])];cp.execFileSync(process.platform==='win32'?'aws.exe':'aws',args,{stdio:'pipe'});}finally{fs.rmSync(dir,{recursive:true,force:true})}
  }};}
