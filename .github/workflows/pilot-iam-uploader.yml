@@ -1,0 +1,49 @@
+﻿name: Piloto IAM uploader
+on:
+  workflow_call:
+    inputs:
+      bucket:
+        required: true
+        type: string
+      role-arn:
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  exercise:
+    runs-on: ubuntu-latest
+    environment: nf-oidc-pilot
+    steps:
+      - name: Validate isolated targets
+        env:
+          PILOT_BUCKET: ${{ inputs.bucket }}
+          PILOT_ROLE: ${{ inputs.role-arn }}
+        run: |
+          set -euo pipefail
+          [[ "$PILOT_BUCKET" =~ ^vyracare-nf-pilot-[a-f0-9]{12}$ ]]
+          [[ "$PILOT_ROLE" =~ ^arn:aws:iam::510253726006:role/vyracare-nf-iam-up-[a-f0-9]{12}$ ]]
+      - name: Assume uploader role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ inputs.role-arn }}
+          role-session-name: nf-uploader-test
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Check allowed and denied operations
+        env:
+          PILOT_BUCKET: ${{ inputs.bucket }}
+        run: |
+          set -euo pipefail
+          printf 'pilot-release' > "$RUNNER_TEMP/release.txt"
+          aws s3api put-object --bucket "$PILOT_BUCKET" --key releases/dev/oidc-test/release.txt --body "$RUNNER_TEMP/release.txt" --if-none-match '*' > /dev/null
+          aws s3api get-object --bucket "$PILOT_BUCKET" --key releases/dev/oidc-test/release.txt "$RUNNER_TEMP/download.txt" > /dev/null
+          cmp "$RUNNER_TEMP/release.txt" "$RUNNER_TEMP/download.txt"
+          if aws s3api put-object --bucket "$PILOT_BUCKET" --key pointers/dev/current.json --body "$RUNNER_TEMP/release.txt" --if-none-match '*' > /dev/null 2> "$RUNNER_TEMP/denied"; then exit 1; fi
+          grep -q AccessDenied "$RUNNER_TEMP/denied"
+          if aws s3api put-object --bucket "$PILOT_BUCKET" --key releases/hml/oidc-test/release.txt --body "$RUNNER_TEMP/release.txt" --if-none-match '*' > /dev/null 2> "$RUNNER_TEMP/denied"; then exit 1; fi
+          grep -q AccessDenied "$RUNNER_TEMP/denied"
+          if aws s3api put-object --bucket "$PILOT_BUCKET" --key releases/dev/oidc-test/no-condition.txt --body "$RUNNER_TEMP/release.txt" > /dev/null 2> "$RUNNER_TEMP/denied"; then exit 1; fi
+          grep -q AccessDenied "$RUNNER_TEMP/denied"
+          echo 'Uploader allowed and denied operations verified.'

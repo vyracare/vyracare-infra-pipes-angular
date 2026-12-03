@@ -1,0 +1,50 @@
+﻿name: Piloto IAM promoter
+on:
+  workflow_call:
+    inputs:
+      bucket:
+        required: true
+        type: string
+      role-arn:
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  exercise:
+    runs-on: ubuntu-latest
+    environment: nf-oidc-pilot
+    steps:
+      - name: Validate isolated targets
+        env:
+          PILOT_BUCKET: ${{ inputs.bucket }}
+          PILOT_ROLE: ${{ inputs.role-arn }}
+        run: |
+          set -euo pipefail
+          [[ "$PILOT_BUCKET" =~ ^vyracare-nf-pilot-[a-f0-9]{12}$ ]]
+          [[ "$PILOT_ROLE" =~ ^arn:aws:iam::510253726006:role/vyracare-nf-iam-promote-[a-f0-9]{12}$ ]]
+      - name: Assume promoter role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ inputs.role-arn }}
+          role-session-name: nf-promoter-test
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Check allowed and denied operations
+        env:
+          PILOT_BUCKET: ${{ inputs.bucket }}
+        run: |
+          set -euo pipefail
+          printf '{"revision":"one"}' > "$RUNNER_TEMP/pointer.json"
+          aws s3api put-object --bucket "$PILOT_BUCKET" --key pointers/dev/current.json --body "$RUNNER_TEMP/pointer.json" --if-none-match '*' > /dev/null
+          old=$(aws s3api head-object --bucket "$PILOT_BUCKET" --key pointers/dev/current.json --query ETag --output text)
+          printf '{"revision":"two"}' > "$RUNNER_TEMP/pointer.json"
+          aws s3api put-object --bucket "$PILOT_BUCKET" --key pointers/dev/current.json --body "$RUNNER_TEMP/pointer.json" --if-match "$old" > /dev/null
+          if aws s3api put-object --bucket "$PILOT_BUCKET" --key pointers/dev/current.json --body "$RUNNER_TEMP/pointer.json" --if-match "$old" > /dev/null 2> "$RUNNER_TEMP/denied"; then exit 1; fi
+          grep -q PreconditionFailed "$RUNNER_TEMP/denied"
+          if aws s3api put-object --bucket "$PILOT_BUCKET" --key releases/dev/oidc-test/other.txt --body "$RUNNER_TEMP/pointer.json" --if-none-match '*' > /dev/null 2> "$RUNNER_TEMP/denied"; then exit 1; fi
+          grep -q AccessDenied "$RUNNER_TEMP/denied"
+          if aws s3api put-object --bucket "$PILOT_BUCKET" --key pointers/hml/current.json --body "$RUNNER_TEMP/pointer.json" --if-none-match '*' > /dev/null 2> "$RUNNER_TEMP/denied"; then exit 1; fi
+          grep -q AccessDenied "$RUNNER_TEMP/denied"
+          echo 'Promoter allowed and denied operations verified.'
