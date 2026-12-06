@@ -47,6 +47,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout workflow sources
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .infra-pipes-angular
+          persist-credentials: false
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -167,6 +175,9 @@ jobs:
             echo "BUILD_CONFIGURATION=dev" >> $GITHUB_ENV
           fi
 
+      - name: Validate output resolver
+        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs
+
       - name: Build Angular App
         run: npm run build -- --configuration "${BUILD_CONFIGURATION}"
   
@@ -179,8 +190,10 @@ jobs:
             PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
           fi
           echo "Usando projeto: $PROJECT"
-          BUILD_PATH=$(node -p "require('./angular.json').projects[\"$PROJECT\"].architect.build.options.outputPath")
+          BUILD_PATH=$(node .infra-pipes-angular/scripts/resolve-angular-output.cjs angular.json "$PROJECT" "$BUILD_CONFIGURATION")
           echo "Usando o outputPath: $BUILD_PATH"
+          test -d "$BUILD_PATH"
+          test -f "$BUILD_PATH/index.html"
           echo "BUILD_PATH=$BUILD_PATH" >> $GITHUB_ENV
           echo "PROJECT=$PROJECT" >> $GITHUB_ENV
 
@@ -326,7 +339,7 @@ jobs:
             PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
           fi
           echo "Usando projeto: $PROJECT"
-          BUILD_PATH=$(node -p "require('./angular.json').projects[\"$PROJECT\"].architect.build.options.outputPath")
+          BUILD_PATH="${{ needs.build.outputs.build-folder }}"
           echo "BUILD_PATH=$BUILD_PATH" >> $GITHUB_ENV
           echo "PROJECT=$PROJECT" >> $GITHUB_ENV 
 
