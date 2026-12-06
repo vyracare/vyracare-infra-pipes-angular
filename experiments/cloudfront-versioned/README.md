@@ -54,7 +54,9 @@ A execução exige provisionamento temporário de bucket, políticas e papéis c
 
 ## Perfil nativo com ponteiro separado
 
-`profile-end-to-end.cjs` recebe bucket temporario, origem CloudFront, dois pacotes duais dev, build do shell configurado para o ponteiro isolado e pasta browser do dashboard local. Usa apenas bucket de piloto, servidores locais, JWTs sinteticos e APIs GET simuladas; bloqueia outras chamadas. Testa ponteiro antigo → novo → antigo, ETag obsoleto e disponibilidade da release anterior, carregando a entrada do perfil pela CDN em paginas novas. Os pacotes devem ser previamente enviados com `upload-release.cjs`; os recursos devem ser verificados e removidos apos o teste. Nao valida sessoes existentes, permissao real, S3 de ambientes ou publicacao da aplicacao.
+`profile-end-to-end.cjs` recebe bucket temporario, origem CloudFront, dois pacotes duais dev, build do shell configurado para o ponteiro isolado e pasta browser do dashboard local. Usa apenas bucket de piloto, servidores locais, JWTs sinteticos e APIs GET simuladas; bloqueia outras chamadas. Testa ponteiro antigo → novo → antigo, ETag obsoleto, disponibilidade da release anterior e navegacao de uma sessao sintetica aberta antes da troca. Os pacotes devem ser previamente enviados com `upload-release.cjs`; os recursos devem ser verificados e removidos apos o teste. Nao valida sessoes reais, permissao real, S3 de ambientes ou publicacao da aplicacao.
+
+`observe-release-cache.cjs` recebe um pacote dual dev e a origem CloudFront do piloto. Ele apenas le seis vezes a entrada nativa, confere seu hash e o cabecalho `no-cache`, e informa os cabecalhos de cache observados. As observacoes representam somente a localizacao e o momento do ensaio; nao definem a politica final de cache.
 
 ## Ciclo de release totalmente local
 
