@@ -55,3 +55,7 @@ A execução exige provisionamento temporário de bucket, políticas e papéis c
 ## Perfil nativo com ponteiro separado
 
 `profile-end-to-end.cjs` recebe bucket temporario, origem CloudFront, dois pacotes duais dev, build do shell configurado para o ponteiro isolado e pasta browser do dashboard local. Usa apenas bucket de piloto, servidores locais, JWTs sinteticos e APIs GET simuladas; bloqueia outras chamadas. Testa ponteiro antigo → novo → antigo, ETag obsoleto e disponibilidade da release anterior, carregando a entrada do perfil pela CDN em paginas novas. Os pacotes devem ser previamente enviados com `upload-release.cjs`; os recursos devem ser verificados e removidos apos o teste. Nao valida sessoes existentes, permissao real, S3 de ambientes ou publicacao da aplicacao.
+
+## Ciclo de release totalmente local
+
+`release-lifecycle-offline.cjs` recebe seis diretorios de pacotes duais, nesta ordem: versao anterior e nova de dev, de hml e de production. Usa somente armazenamento, respostas CDN e ponteiros em memoria; nao chama AWS ou rede. Para cada ambiente, verifica bloqueio de promocao incompleta, upload de duas releases, rejeicao de conteudo corrompido e ETag antigo, rollback e manutencao da entrada anterior. Requer dois commits distintos por ambiente. O ensaio nao comprova comportamento real de S3, CloudFront, IAM, autenticacao ou clientes existentes.
