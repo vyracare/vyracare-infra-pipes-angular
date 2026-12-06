@@ -251,7 +251,7 @@ jobs:
           fi
 
       - name: Validate output resolver
-        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs .infra-pipes-angular/scripts/plan-dual-publication.test.cjs .infra-pipes-angular/scripts/plan-versioned-release.test.cjs .infra-pipes-angular/scripts/verify-environment-bundle.test.cjs .infra-pipes-angular/scripts/verify-github-oidc.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/promote.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/guardrails.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/upload-release.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/release-iam-design.test.cjs
+        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs .infra-pipes-angular/scripts/plan-dual-publication.test.cjs .infra-pipes-angular/scripts/plan-versioned-release.test.cjs .infra-pipes-angular/scripts/validate-cloudfront-cache.test.cjs .infra-pipes-angular/scripts/verify-environment-bundle.test.cjs .infra-pipes-angular/scripts/verify-github-oidc.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/promote.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/guardrails.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/upload-release.test.cjs .infra-pipes-angular/experiments/cloudfront-versioned/release-iam-design.test.cjs
 
       - name: Build dual Federation package (experimental, no deploy)
         if: ${{ inputs.dual-federation }}
