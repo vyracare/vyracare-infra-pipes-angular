@@ -1,6 +1,6 @@
-﻿const path = require('node:path');
+const path = require('node:path');
 
-function resolveBuildOutput(workspace, projectName, configuration) {
+function resolveBuildOutput(workspace, projectName, configuration, targetName = 'build') {
   const projects = workspace?.projects ?? {};
   const project = projectName || Object.keys(projects)[0];
   if (!project || !projects[project]) throw new Error(`Unknown Angular project: ${project || '(empty)'}`);
@@ -33,14 +33,14 @@ function resolveBuildOutput(workspace, projectName, configuration) {
     if (result === '.' || !result) throw new Error('Output path cannot be workspace root');
     return result;
   }
-  return { project, outputPath: resolve('build', configuration) };
+  return { project, outputPath: resolve(targetName, configuration) };
 }
 
 if (require.main === module) {
   try {
     const fs = require('node:fs');
     const workspace = JSON.parse(fs.readFileSync(process.argv[2] || 'angular.json', 'utf8'));
-    const result = resolveBuildOutput(workspace, process.argv[3], process.argv[4]);
+    const result = resolveBuildOutput(workspace, process.argv[3], process.argv[4], process.argv[5]);
     process.stdout.write(`${result.outputPath}\n`);
   } catch (error) {
     console.error(error.message);

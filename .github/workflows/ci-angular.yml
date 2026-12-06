@@ -21,6 +21,11 @@ on:
       aws-region:
         required: false
         type: string
+      dual-federation:
+        description: Build and validate both remote formats without deployment
+        required: false
+        default: false
+        type: boolean
     secrets:
       AWS_ACCESS_KEY_ID:
         required: false
@@ -176,12 +181,34 @@ jobs:
           fi
 
       - name: Validate output resolver
-        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs
+        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs .infra-pipes-angular/scripts/verify-environment-bundle.test.cjs
+
+      - name: Build dual Federation package (experimental, no deploy)
+        if: ${{ inputs.dual-federation }}
+        env:
+          REQUESTED_PROJECT: ${{ inputs.project }}
+        run: |
+          set -euo pipefail
+          PROJECT="${REQUESTED_PROJECT}"
+          if [ -z "$PROJECT" ]; then
+            PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
+          fi
+          BUILD_PATH="dist/dual-federation-package"
+          node .infra-pipes-angular/scripts/build-dual.cjs "$PROJECT" "$BUILD_CONFIGURATION" "$GITHUB_SHA" "$BUILD_PATH"
+          test -f "$BUILD_PATH/remoteEntry.js"
+          test -f "$BUILD_PATH/native/remoteEntry.json"
+          ENV_FILE="src/environments/environments.${BUILD_CONFIGURATION}.ts"
+          if [ "$BUILD_CONFIGURATION" = "production" ]; then ENV_FILE="src/environments/environments.prod.ts"; fi
+          node .infra-pipes-angular/scripts/verify-environment-bundle.cjs "$BUILD_PATH" "$ENV_FILE"
+          echo "BUILD_PATH=$BUILD_PATH" >> "$GITHUB_ENV"
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
       - name: Build Angular App
+        if: ${{ !inputs.dual-federation }}
         run: npm run build -- --configuration "${BUILD_CONFIGURATION}"
   
       - name: Get build path dynamically
+        if: ${{ !inputs.dual-federation }}
         id: get-build-path
         run: |
           PROJECT="${{ inputs.project }}"
