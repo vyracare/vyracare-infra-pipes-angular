@@ -17,6 +17,12 @@ function validate(config, plan, expectedOrigin) {
       !Array.isArray(plan.files) || !plan.files.length || typeof expectedOrigin !== 'string' || !expectedOrigin) {
     throw Error('Expected distribution config, nonempty release plan and origin ID');
   }
+  const origins = config.Origins?.Items;
+  if (!Array.isArray(origins) || origins.filter(item => item.Id === expectedOrigin).length !== 1) {
+    throw Error('Expected origin must exist exactly once');
+  }
+  const origin = origins.find(item => item.Id === expectedOrigin);
+  if (origin.OriginPath !== '') throw Error('Versioned release origin must point to bucket root');
   const prefix = `releases/${plan.environment}/`;
   const keys = plan.files.map(file => {
     if (typeof file.key !== 'string' || !file.key.startsWith(prefix) || file.key.includes('..') || file.cacheControl !== 'no-cache') {
