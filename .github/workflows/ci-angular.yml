@@ -181,7 +181,7 @@ jobs:
           fi
 
       - name: Validate output resolver
-        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs .infra-pipes-angular/scripts/verify-environment-bundle.test.cjs
+        run: node --test .infra-pipes-angular/scripts/resolve-angular-output.test.cjs .infra-pipes-angular/scripts/package-dual.test.cjs .infra-pipes-angular/scripts/build-dual.test.cjs .infra-pipes-angular/scripts/verify-environment-bundle.test.cjs .infra-pipes-angular/scripts/plan-dual-publication.test.cjs .infra-pipes-angular/scripts/plan-versioned-release.test.cjs
 
       - name: Build dual Federation package (experimental, no deploy)
         if: ${{ inputs.dual-federation }}
@@ -200,6 +200,7 @@ jobs:
           ENV_FILE="src/environments/environments.${BUILD_CONFIGURATION}.ts"
           if [ "$BUILD_CONFIGURATION" = "production" ]; then ENV_FILE="src/environments/environments.prod.ts"; fi
           node .infra-pipes-angular/scripts/verify-environment-bundle.cjs "$BUILD_PATH" "$ENV_FILE"
+          node .infra-pipes-angular/scripts/plan-versioned-release.cjs "$BUILD_PATH" "$GITHUB_SHA" "$BUILD_CONFIGURATION" https://example.invalid > /dev/null
           echo "BUILD_PATH=$BUILD_PATH" >> "$GITHUB_ENV"
           echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
