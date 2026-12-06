@@ -6,12 +6,14 @@ on:
       - '.github/workflows/cd-angular.yml'
       - '.github/workflows/validate-cd-guard.yml'
       - 'scripts/*legacy-cd*'
+      - 'scripts/cd-workflow-order.test.cjs'
   push:
     branches: [main, 'feat/guard-native-cd']
     paths:
       - '.github/workflows/cd-angular.yml'
       - '.github/workflows/validate-cd-guard.yml'
       - 'scripts/*legacy-cd*'
+      - 'scripts/cd-workflow-order.test.cjs'
 
 permissions:
   contents: read
@@ -24,4 +26,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.15.0
-      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs
+      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs scripts/cd-workflow-order.test.cjs
