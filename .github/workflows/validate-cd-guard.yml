@@ -1,0 +1,27 @@
+name: Validar protecao do CD Angular
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cd-angular.yml'
+      - '.github/workflows/validate-cd-guard.yml'
+      - 'scripts/*legacy-cd*'
+  push:
+    branches: [main, 'feat/guard-native-cd']
+    paths:
+      - '.github/workflows/cd-angular.yml'
+      - '.github/workflows/validate-cd-guard.yml'
+      - 'scripts/*legacy-cd*'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs
