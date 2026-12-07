@@ -1,0 +1,56 @@
+name: Pilot native release promotion
+on:
+  workflow_call:
+    inputs:
+      bucket: { required: true, type: string }
+      role-arn: { required: true, type: string }
+      distribution-id: { required: true, type: string }
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: nf-oidc-pilot
+    timeout-minutes: 15
+    steps:
+      - name: Check disposable inputs
+        env:
+          BUCKET: ${{ inputs.bucket }}
+          ROLE: ${{ inputs.role-arn }}
+          DISTRIBUTION: ${{ inputs.distribution-id }}
+        run: |
+          set -euo pipefail
+          [[ "$BUCKET" =~ ^vyracare-nf-dev-pilot-[a-f0-9]{12}$ ]]
+          [[ "$ROLE" =~ ^arn:aws:iam::510253726006:role/vyracare-nf-release-promote-[a-f0-9]{12}$ ]]
+          [[ "$DISTRIBUTION" =~ ^E[A-Z0-9]+$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .infra-pipes-angular
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 24.15.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: angular-dist
+          path: ${{ runner.temp }}/native-release-artifact
+      - uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: ${{ inputs.role-arn }}
+          role-session-name: nf-release-promote
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Verify target and create initial pointer
+        env:
+          BUCKET: ${{ inputs.bucket }}
+          DISTRIBUTION: ${{ inputs.distribution-id }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/native-release-artifact"
+          origin=$(node .infra-pipes-angular/experiments/cloudfront-versioned/pilot-preflight.cjs "$artifact" "$COMMIT" "$BUCKET" "$DISTRIBUTION")
+          node .infra-pipes-angular/experiments/cloudfront-versioned/promote.cjs "$artifact" "$COMMIT" dev "$origin" "$BUCKET" create

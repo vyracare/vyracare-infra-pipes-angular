@@ -1,0 +1,38 @@
+'use strict';
+
+// Read-only preflight for disposable dev delivery trials. No credentials are logged.
+const cp = require('node:child_process');
+const {planVersionedRelease} = require('../../scripts/plan-versioned-release.cjs');
+const {validate} = require('../../scripts/validate-cloudfront-cache.cjs');
+
+function checkDistribution(distribution, bucket, plan) {
+  if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '') || plan?.environment !== 'dev') throw Error('Expected isolated dev pilot');
+  if (distribution?.Status !== 'Deployed' || distribution?.DistributionConfig?.Enabled !== true ||
+      !/^[a-z0-9]+\.cloudfront\.net$/.test(distribution.DomainName || '')) throw Error('Distribution is not deployed');
+  const config = distribution.DistributionConfig;
+  const origins = (config.Origins?.Items || []).filter(item => item.Id === 'native-root');
+  if (origins.length !== 1 || origins[0].DomainName !== `${bucket}.s3.us-east-1.amazonaws.com` || !origins[0].OriginAccessControlId) {
+    throw Error('Distribution origin does not match the isolated pilot bucket');
+  }
+  if ((config.CustomErrorResponses?.Items || []).length) throw Error('Unexpected custom error responses');
+  for (const behavior of [config.DefaultCacheBehavior, ...(config.CacheBehaviors?.Items || [])]) {
+    if ((behavior?.FunctionAssociations?.Items || []).length || (behavior?.LambdaFunctionAssociations?.Items || []).length) {
+      throw Error('Unexpected edge functions');
+    }
+  }
+  validate(config, plan, 'native-root');
+  return `https://${distribution.DomainName}`;
+}
+
+if (require.main === module) {
+  try {
+    const [root, commit, bucket, distributionId] = process.argv.slice(2);
+    if (!root || !/^[a-f0-9]{40}$/.test(commit || '') || !/^E[A-Z0-9]+$/.test(distributionId || '')) throw Error('Invalid pilot inputs');
+    const aws = process.platform === 'win32' ? 'aws.exe' : 'aws';
+    const data = JSON.parse(cp.execFileSync(aws, ['cloudfront', 'get-distribution', '--id', distributionId, '--output', 'json'], {encoding:'utf8', stdio:'pipe'}));
+    const origin = `https://${data.Distribution?.DomainName}`;
+    const plan = planVersionedRelease(root, commit, 'dev', origin);
+    console.log(checkDistribution(data.Distribution, bucket, plan));
+  } catch (error) { console.error(error.message); process.exitCode = 1; }
+}
+module.exports = {checkDistribution};
