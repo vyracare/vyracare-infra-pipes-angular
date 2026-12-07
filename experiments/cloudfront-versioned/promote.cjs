@@ -2,6 +2,7 @@
 // Pilot-only conditional pointer writer; never uploads releases or targets an existing app bucket.
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const crypto=require('node:crypto');const cp=require('node:child_process');
 const {planVersionedRelease}=require('../../scripts/plan-versioned-release.cjs');
+const {isPilotBucket}=require('./pilot-target.cjs');
 const validEtag=value=>/^(?:[a-f0-9]{32}(?:-[0-9]+)?|"[a-f0-9]{32}(?:-[0-9]+)?")$/i.test(value||'');
 async function verifyRemote(root,plan,fetcher){
  const jobs=[...plan.files];let index=0;
@@ -19,7 +20,7 @@ async function verifyRemote(root,plan,fetcher){
 }
 async function promote(options){
  const {root,commit,environment,origin,bucket,expected,store,fetcher=fetch}=options;
- if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || !['dev','hml','production'].includes(environment) || !/^https:\/\/[a-z0-9]+\.cloudfront\.net$/.test(origin||''))throw Error('Only an isolated pilot is supported');
+ if(!isPilotBucket(bucket,environment) || !/^https:\/\/[a-z0-9]+\.cloudfront\.net$/.test(origin||''))throw Error('Only an isolated pilot is supported');
  if(expected!=='create'&&!validEtag(expected))throw Error('Expected ETag or create is required');
  const plan=planVersionedRelease(root,commit,environment,origin);
  await verifyRemote(root,plan,fetcher);
@@ -30,7 +31,7 @@ async function promote(options){
 function awsStore(environment='dev'){
  if(!['dev','hml','production'].includes(environment))throw Error('Invalid pilot environment');
  return {put:async ({bucket,key,body,ifMatch,ifNoneMatch})=>{
- if(!/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || key!==`pointers/${environment}/current.json` || !((validEtag(ifMatch) && !ifNoneMatch) || (!ifMatch && ifNoneMatch==='*')))throw Error('Invalid pilot conditional write');
+ if(!isPilotBucket(bucket,environment) || key!==`pointers/${environment}/current.json` || !((validEtag(ifMatch) && !ifNoneMatch) || (!ifMatch && ifNoneMatch==='*')))throw Error('Invalid pilot conditional write');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vyracare-pointer-'));const file=path.join(dir,'pointer.json');
  try{fs.writeFileSync(file,body);const args=['s3api','put-object','--bucket',bucket,'--key',key,'--body',file,'--content-type','application/json','--cache-control','no-cache',...(ifMatch?['--if-match',ifMatch]:['--if-none-match',ifNoneMatch])];cp.execFileSync(process.platform==='win32'?'aws.exe':'aws',args,{stdio:'pipe'});}finally{fs.rmSync(dir,{recursive:true,force:true})}
  }};}
