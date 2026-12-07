@@ -1,8 +1,9 @@
 ﻿'use strict';
 // Design-only IAM policies. No AWS resources or credentials are created.
 const environments={dev:{ref:'refs/heads/develop',githubEnvironment:'dev'},hml:{ref:'refs/heads/release',githubEnvironment:'hml'},production:{ref:'refs/heads/main',githubEnvironment:'production'}};
+const {isPilotBucket}=require('./pilot-target.cjs');
 function releaseIamDesign({account,bucket,environment,uploaderWorkflow,promoterWorkflow}){
- if(!/^\d{12}$/.test(account||'') || !/^vyracare-nf-pilot-[a-z0-9]{12}$/.test(bucket||'') || !Object.hasOwn(environments,environment))throw Error('Invalid pilot account, bucket or environment');
+ if(!/^\d{12}$/.test(account||'') || !Object.hasOwn(environments,environment) || !isPilotBucket(bucket,environment))throw Error('Invalid pilot account, bucket or environment');
  const pattern=/^vyracare\/vyracare-infra-pipes-angular\/\.github\/workflows\/[a-z0-9-]+\.yml@[a-f0-9]{40}$/;
  if(!pattern.test(uploaderWorkflow||'') || !pattern.test(promoterWorkflow||'') || uploaderWorkflow===promoterWorkflow)throw Error('Two distinct pinned reusable workflows are required');
  const config=environments[environment],repo='vyracare/vyracare-app-dashboard-mfe',arn=`arn:aws:s3:::${bucket}`;

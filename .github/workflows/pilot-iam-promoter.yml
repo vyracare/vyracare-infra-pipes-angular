@@ -22,7 +22,7 @@ jobs:
           PILOT_ROLE: ${{ inputs.role-arn }}
         run: |
           set -euo pipefail
-          [[ "$PILOT_BUCKET" =~ ^vyracare-nf-pilot-[a-f0-9]{12}$ ]]
+          [[ "$PILOT_BUCKET" =~ ^vyracare-nf-(pilot-|dev-pilot-)[a-f0-9]{12}$ ]]
           [[ "$PILOT_ROLE" =~ ^arn:aws:iam::510253726006:role/vyracare-nf-iam-promote-[a-f0-9]{12}$ ]]
       - name: Assume promoter role
         uses: aws-actions/configure-aws-credentials@v4
