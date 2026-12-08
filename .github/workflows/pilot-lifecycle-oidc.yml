@@ -40,6 +40,4 @@ jobs:
       - name: Check lifecycle
         env:
           BUCKET: ${{ inputs.bucket || vars.NF_LIFECYCLE_PILOT_BUCKET }}
-        run: |
-          aws s3api get-bucket-lifecycle-configuration --bucket "$BUCKET" --output json || true
-          node -e 'require("./experiments/cloudfront-versioned/pilot-preflight.cjs").checkLifecycle(process.env.BUCKET)'
+        run: node -e 'require("./experiments/cloudfront-versioned/pilot-preflight.cjs").checkLifecycle(process.env.BUCKET)'

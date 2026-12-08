@@ -13,7 +13,7 @@ function checkLifecycle(bucket, execute = cp.execFileSync) {
   try {
     output = execute(aws, ['s3api', 'get-bucket-lifecycle-configuration', '--bucket', bucket, '--output', 'json'], {encoding:'utf8', stdio:'pipe'});
   } catch (error) {
-    if (error.status && /^\s*An error occurred \(NoSuchLifecycleConfiguration\) when calling the GetBucketLifecycleConfiguration operation:/.test(String(error.stderr || ''))) {
+    if (error.status && /^\s*(?:aws: \[ERROR\]:\s*)?An error occurred \(NoSuchLifecycleConfiguration\) when calling the GetBucketLifecycleConfiguration operation:/.test(String(error.stderr || ''))) {
       return auditLifecycle({state:'not-configured'});
     }
     throw Error('Unable to verify pilot bucket lifecycle');

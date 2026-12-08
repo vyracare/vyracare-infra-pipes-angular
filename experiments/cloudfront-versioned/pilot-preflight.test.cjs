@@ -19,6 +19,8 @@ test('rejects cache, edge functions and error rewrites', () => {
 test('requires an actual absent-lifecycle response or safe configuration', () => {
   const missing = () => { const e = Error('aws'); e.status = 254; e.stderr = 'An error occurred (NoSuchLifecycleConfiguration) when calling the GetBucketLifecycleConfiguration operation: no configuration'; throw e; };
   assert.equal(checkLifecycle(bucket, missing).enabledRules, 0);
+  const newerCli = () => { const e = Error('aws'); e.status = 254; e.stderr = 'aws: [ERROR]: An error occurred (NoSuchLifecycleConfiguration) when calling the GetBucketLifecycleConfiguration operation: no configuration'; throw e; };
+  assert.equal(checkLifecycle(bucket, newerCli).enabledRules, 0);
   assert.equal(checkLifecycle(bucket, () => JSON.stringify({Rules:[{Status:'Enabled', AbortIncompleteMultipartUpload:{DaysAfterInitiation:7}}]})).enabledRules, 1);
 });
 test('fails closed on denied access, invalid output, dangerous rules and non-pilot buckets', () => {
