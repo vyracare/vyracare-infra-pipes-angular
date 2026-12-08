@@ -103,17 +103,41 @@ resource "aws_s3_bucket_policy" "native" {
   bucket = aws_s3_bucket.native.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Sid       = "CloudFrontReadOnlyEnvironmentPrefixes"
-      Effect    = "Allow"
-      Principal = { Service = "cloudfront.amazonaws.com" }
-      Action    = "s3:GetObject"
-      Resource = [
-        "${aws_s3_bucket.native.arn}/releases/${var.environment}/*",
-        "${aws_s3_bucket.native.arn}/pointers/${var.environment}/*"
-      ]
-      Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.native.arn } }
-    }]
+    Statement = [
+      {
+        Sid       = "CloudFrontReadOnlyEnvironmentPrefixes"
+        Effect    = "Allow"
+        Principal = { Service = "cloudfront.amazonaws.com" }
+        Action    = "s3:GetObject"
+        Resource = [
+          "${aws_s3_bucket.native.arn}/releases/${var.environment}/*",
+          "${aws_s3_bucket.native.arn}/pointers/${var.environment}/*"
+        ]
+        Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.native.arn } }
+      },
+      {
+        Sid       = "DenyUnconditionalReleaseWrites"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.native.arn}/releases/${var.environment}/*"
+        Condition = {
+          Null = { "s3:if-none-match" = "true" }
+          Bool = { "s3:ObjectCreationOperation" = "true" }
+        }
+      },
+      {
+        Sid       = "DenyUnconditionalPointerWrites"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.native.arn}/pointers/${var.environment}/current.json"
+        Condition = {
+          Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" }
+          Bool = { "s3:ObjectCreationOperation" = "true" }
+        }
+      }
+    ]
   })
 }
 

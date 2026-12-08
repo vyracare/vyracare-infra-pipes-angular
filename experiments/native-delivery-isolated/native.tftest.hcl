@@ -63,4 +63,15 @@ run "verify_scoped_cloudfront_read_policy" {
     condition     = jsondecode(aws_s3_bucket_policy.native.policy).Statement[0].Condition.StringEquals["AWS:SourceArn"] == aws_cloudfront_distribution.native.arn
     error_message = "Bucket policy must scope CloudFront access to the new distribution."
   }
+  assert {
+    condition = (
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[1].Effect == "Deny" &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[1].Resource == "${aws_s3_bucket.native.arn}/releases/hml/*" &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[1].Condition.Null["s3:if-none-match"] == "true" &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[2].Resource == "${aws_s3_bucket.native.arn}/pointers/hml/current.json" &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[2].Condition.Null["s3:if-match"] == "true" &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[2].Condition.Null["s3:if-none-match"] == "true"
+    )
+    error_message = "Release and pointer writes must use the appropriate preconditions."
+  }
 }
