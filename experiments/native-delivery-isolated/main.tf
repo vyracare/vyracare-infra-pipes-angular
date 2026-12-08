@@ -24,6 +24,14 @@ variable "bucket_name" {
   }
 }
 
+variable "maintenance_role_arn" {
+  type = string
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:role/vyracare-nf-(dev|hml|production)-maintenance-[a-f0-9]{12}$", var.maintenance_role_arn))
+    error_message = "Expected an explicit isolated Native Federation maintenance role ARN."
+  }
+}
+
 locals {
   allowed_bucket_prefix = "vyracare-nf-${var.environment}-"
   caching_disabled_id   = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
@@ -36,6 +44,10 @@ resource "aws_s3_bucket" "native" {
     precondition {
       condition     = startswith(var.bucket_name, local.allowed_bucket_prefix)
       error_message = "Bucket environment must match the configured environment."
+    }
+    precondition {
+      condition     = can(regex("^arn:aws:iam::[0-9]{12}:role/vyracare-nf-${var.environment}-maintenance-[a-f0-9]{12}$", var.maintenance_role_arn))
+      error_message = "Maintenance role environment must match the bucket environment."
     }
   }
 }
@@ -136,6 +148,17 @@ resource "aws_s3_bucket_policy" "native" {
           Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" }
           Bool = { "s3:ObjectCreationOperation" = "true" }
         }
+      },
+      {
+        Sid       = "DenyDeletionExceptMaintenance"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+        Resource = [
+          "${aws_s3_bucket.native.arn}/releases/${var.environment}/*",
+          "${aws_s3_bucket.native.arn}/pointers/${var.environment}/*"
+        ]
+        Condition = { ArnNotEquals = { "aws:PrincipalArn" = var.maintenance_role_arn } }
       }
     ]
   })

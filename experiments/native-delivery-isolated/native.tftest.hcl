@@ -3,8 +3,9 @@ mock_provider "aws" {}
 run "isolated_dev_plan" {
   command = plan
   variables {
-    environment = "dev"
-    bucket_name = "vyracare-nf-dev-example"
+    environment          = "dev"
+    bucket_name          = "vyracare-nf-dev-example"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-dev-maintenance-123456abcdef"
   }
   assert {
     condition     = aws_s3_bucket.native.force_destroy == false
@@ -31,8 +32,9 @@ run "isolated_dev_plan" {
 run "reject_cross_environment_bucket" {
   command = plan
   variables {
-    environment = "hml"
-    bucket_name = "vyracare-nf-production-example"
+    environment          = "hml"
+    bucket_name          = "vyracare-nf-production-example"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-hml-maintenance-123456abcdef"
   }
   expect_failures = [aws_s3_bucket.native]
 }
@@ -40,8 +42,9 @@ run "reject_cross_environment_bucket" {
 run "reject_unknown_environment" {
   command = plan
   variables {
-    environment = "unknown"
-    bucket_name = "vyracare-nf-dev-example"
+    environment          = "unknown"
+    bucket_name          = "vyracare-nf-dev-example"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-dev-maintenance-123456abcdef"
   }
   expect_failures = [var.environment]
 }
@@ -49,8 +52,9 @@ run "reject_unknown_environment" {
 run "verify_scoped_cloudfront_read_policy" {
   command = apply
   variables {
-    environment = "hml"
-    bucket_name = "vyracare-nf-hml-example"
+    environment          = "hml"
+    bucket_name          = "vyracare-nf-hml-example"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-hml-maintenance-123456abcdef"
   }
   assert {
     condition = toset(jsondecode(aws_s3_bucket_policy.native.policy).Statement[0].Resource) == toset([
@@ -74,4 +78,22 @@ run "verify_scoped_cloudfront_read_policy" {
     )
     error_message = "Release and pointer writes must use the appropriate preconditions."
   }
+  assert {
+    condition = (
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[3].Effect == "Deny" &&
+      toset(jsondecode(aws_s3_bucket_policy.native.policy).Statement[3].Action) == toset(["s3:DeleteObject", "s3:DeleteObjectVersion"]) &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[3].Condition.ArnNotEquals["aws:PrincipalArn"] == var.maintenance_role_arn
+    )
+    error_message = "Deletion must be denied except for the explicitly configured maintenance role."
+  }
+}
+
+run "reject_cross_environment_maintenance_role" {
+  command = plan
+  variables {
+    environment          = "hml"
+    bucket_name          = "vyracare-nf-hml-example"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-production-maintenance-123456abcdef"
+  }
+  expect_failures = [aws_s3_bucket.native]
 }
