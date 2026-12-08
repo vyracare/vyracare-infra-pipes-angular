@@ -1,4 +1,8 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
+}
 
 run "isolated_dev_plan" {
   command = plan
@@ -94,6 +98,16 @@ run "reject_cross_environment_maintenance_role" {
     environment          = "hml"
     bucket_name          = "vyracare-nf-hml-example"
     maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-production-maintenance-123456abcdef"
+  }
+  expect_failures = [aws_s3_bucket.native]
+}
+
+run "reject_cross_account_maintenance_role" {
+  command = plan
+  variables {
+    environment          = "dev"
+    bucket_name          = "vyracare-nf-dev-example"
+    maintenance_role_arn = "arn:aws:iam::999999999999:role/vyracare-nf-dev-maintenance-123456abcdef"
   }
   expect_failures = [aws_s3_bucket.native]
 }

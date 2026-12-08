@@ -32,6 +32,8 @@ variable "maintenance_role_arn" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
 locals {
   allowed_bucket_prefix = "vyracare-nf-${var.environment}-"
   caching_disabled_id   = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
@@ -48,6 +50,10 @@ resource "aws_s3_bucket" "native" {
     precondition {
       condition     = can(regex("^arn:aws:iam::[0-9]{12}:role/vyracare-nf-${var.environment}-maintenance-[a-f0-9]{12}$", var.maintenance_role_arn))
       error_message = "Maintenance role environment must match the bucket environment."
+    }
+    precondition {
+      condition     = startswith(var.maintenance_role_arn, "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/")
+      error_message = "Maintenance role must be in the same AWS account."
     }
   }
 }
