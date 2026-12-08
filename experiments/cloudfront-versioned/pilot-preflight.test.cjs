@@ -1,7 +1,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {checkDistribution} = require('./pilot-preflight.cjs');
+const {checkDistribution, checkLifecycle} = require('./pilot-preflight.cjs');
 const bucket = 'vyracare-nf-dev-pilot-123456abcdef';
 const plan = {environment:'dev',files:[{key:'releases/dev/example/entry.js',cacheControl:'no-cache'}]};
 function distribution() { return {Status:'Deployed',DomainName:'example.cloudfront.net',DistributionConfig:{Enabled:true,Origins:{Items:[{Id:'native-root',OriginPath:'',DomainName:`${bucket}.s3.us-east-1.amazonaws.com`,OriginAccessControlId:'oac'}]},DefaultCacheBehavior:{TargetOriginId:'native-root',CachePolicyId:'4135ea2d-6df8-44a3-9df3-4b5a84be39ad'}}}; }
@@ -15,4 +15,16 @@ test('rejects cache, edge functions and error rewrites', () => {
   const cached=distribution();cached.DistributionConfig.DefaultCacheBehavior.CachePolicyId='optimized';assert.throws(()=>checkDistribution(cached,bucket,plan));
   const edge=distribution();edge.DistributionConfig.DefaultCacheBehavior.FunctionAssociations={Items:[{FunctionARN:'test'}]};assert.throws(()=>checkDistribution(edge,bucket,plan));
   const errors=distribution();errors.DistributionConfig.CustomErrorResponses={Items:[{ErrorCode:403,ResponseCode:'200'}]};assert.throws(()=>checkDistribution(errors,bucket,plan));
+});
+test('requires an actual absent-lifecycle response or safe configuration', () => {
+  const missing = () => { const e = Error('aws'); e.status = 254; e.stderr = 'An error occurred (NoSuchLifecycleConfiguration) when calling the GetBucketLifecycleConfiguration operation: no configuration'; throw e; };
+  assert.equal(checkLifecycle(bucket, missing).enabledRules, 0);
+  assert.equal(checkLifecycle(bucket, () => JSON.stringify({Rules:[{Status:'Enabled', AbortIncompleteMultipartUpload:{DaysAfterInitiation:7}}]})).enabledRules, 1);
+});
+test('fails closed on denied access, invalid output, dangerous rules and non-pilot buckets', () => {
+  const denied = () => { const e = Error('aws'); e.status = 254; e.stderr = 'An error occurred (AccessDenied) when calling the GetBucketLifecycleConfiguration operation: denied'; throw e; };
+  assert.throws(() => checkLifecycle(bucket, denied), /Unable to verify/);
+  assert.throws(() => checkLifecycle(bucket, () => '{'));
+  assert.throws(() => checkLifecycle(bucket, () => JSON.stringify({Rules:[{Status:'Enabled', Expiration:{Days:1}}]})), /requires review/);
+  assert.throws(() => checkLifecycle('production', () => { throw Error('must not call AWS'); }), /isolated dev pilot/);
 });

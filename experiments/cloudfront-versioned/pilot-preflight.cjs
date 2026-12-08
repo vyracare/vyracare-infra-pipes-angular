@@ -4,6 +4,22 @@
 const cp = require('node:child_process');
 const {planVersionedRelease} = require('../../scripts/plan-versioned-release.cjs');
 const {validate} = require('../../scripts/validate-cloudfront-cache.cjs');
+const {auditLifecycle} = require('../native-delivery-isolated/audit-lifecycle.cjs');
+
+function checkLifecycle(bucket, execute = cp.execFileSync) {
+  if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '')) throw Error('Expected isolated dev pilot');
+  const aws = process.platform === 'win32' ? 'aws.exe' : 'aws';
+  let output;
+  try {
+    output = execute(aws, ['s3api', 'get-bucket-lifecycle-configuration', '--bucket', bucket, '--output', 'json'], {encoding:'utf8', stdio:'pipe'});
+  } catch (error) {
+    if (error.status && /^\s*An error occurred \(NoSuchLifecycleConfiguration\) when calling the GetBucketLifecycleConfiguration operation:/.test(String(error.stderr || ''))) {
+      return auditLifecycle({state:'not-configured'});
+    }
+    throw Error('Unable to verify pilot bucket lifecycle');
+  }
+  return auditLifecycle({state:'configured', configuration:JSON.parse(output)});
+}
 
 function checkDistribution(distribution, bucket, plan) {
   if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '') || plan?.environment !== 'dev') throw Error('Expected isolated dev pilot');
@@ -32,7 +48,9 @@ if (require.main === module) {
     const data = JSON.parse(cp.execFileSync(aws, ['cloudfront', 'get-distribution', '--id', distributionId, '--output', 'json'], {encoding:'utf8', stdio:'pipe'}));
     const origin = `https://${data.Distribution?.DomainName}`;
     const plan = planVersionedRelease(root, commit, 'dev', origin);
-    console.log(checkDistribution(data.Distribution, bucket, plan));
+    const verifiedOrigin = checkDistribution(data.Distribution, bucket, plan);
+    checkLifecycle(bucket);
+    console.log(verifiedOrigin);
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = {checkDistribution};
+module.exports = {checkDistribution, checkLifecycle};

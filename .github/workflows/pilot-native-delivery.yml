@@ -6,6 +6,8 @@ on:
       - experiment/native-federation-output
     paths:
       - 'experiments/native-delivery-isolated/**'
+      - 'experiments/cloudfront-versioned/pilot-preflight.cjs'
+      - 'experiments/cloudfront-versioned/pilot-preflight.test.cjs'
       - '.github/workflows/pilot-native-delivery.yml'
   workflow_dispatch:
 
@@ -31,4 +33,4 @@ jobs:
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate -no-color
       - run: terraform test -no-color
-      - run: node --test audit-lifecycle.test.cjs
+      - run: node --test audit-lifecycle.test.cjs ../cloudfront-versioned/pilot-preflight.test.cjs
