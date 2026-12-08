@@ -1,0 +1,49 @@
+name: Clean isolated .NET 11 pilot network
+on:
+  push:
+    branches: [experiment/native-federation-output]
+    paths: ['.github/workflows/pilot-dotnet11-cleanup.yml']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/experiment/native-federation-output' && vars.DOTNET11_CLEANUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: arn:aws:iam::510253726006:role/vyracare-dotnet11-cleanup-0caddcbab4b0
+          role-session-name: dotnet11-pilot-cleanup
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Verify and remove only the orphaned pilot network resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess
+          eni = 'eni-017b7c140c282096c'
+          group = 'sg-03e0285aabc08988c'
+          def aws(*args):
+              return json.loads(subprocess.check_output(['aws', *args, '--output', 'json']))
+          interfaces = aws('ec2', 'describe-network-interfaces', '--network-interface-ids', eni)['NetworkInterfaces']
+          groups = aws('ec2', 'describe-security-groups', '--group-ids', group)['SecurityGroups']
+          if len(interfaces) != 1 or len(groups) != 1:
+              raise SystemExit('Unexpected resource count')
+          item, sg = interfaces[0], groups[0]
+          if (item.get('InterfaceType') != 'interface' or item.get('Status') != 'available'
+              or item.get('RequesterManaged') is not False or item.get('Attachment')
+              or item.get('Description') != 'AWS Lambda VPC ENI-vyracare-dotnet11-dbtest-0caddcbab4b0'
+              or [g['GroupId'] for g in item.get('Groups', [])] != [group]
+              or sg.get('GroupName') != 'vyracare-dotnet11-dbtest-0caddcbab4b0-lambda'
+              or sg.get('Description') != 'Isolated Lambda pilot'):
+              raise SystemExit('Pilot resource state changed; refusing cleanup')
+          subprocess.check_call(['aws', 'ec2', 'delete-network-interface', '--network-interface-id', eni])
+          remaining = aws('ec2', 'describe-network-interfaces', '--filters', 'Name=group-id,Values=' + group)['NetworkInterfaces']
+          if remaining:
+              raise SystemExit('Security group still attached; refusing cleanup')
+          subprocess.check_call(['aws', 'ec2', 'delete-security-group', '--group-id', group])
+          print('Isolated pilot network resources removed')
+          PY
