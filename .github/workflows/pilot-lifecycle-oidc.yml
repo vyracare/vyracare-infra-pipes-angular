@@ -1,0 +1,40 @@
+name: Pilot lifecycle OIDC verification
+on:
+  workflow_dispatch:
+    inputs:
+      bucket: { required: true, type: string }
+      role-arn: { required: true, type: string }
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  lifecycle:
+    if: github.ref == 'refs/heads/experiment/native-federation-output'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate disposable resources
+        env:
+          BUCKET: ${{ inputs.bucket }}
+          ROLE: ${{ inputs.role-arn }}
+        run: |
+          set -euo pipefail
+          [[ "$BUCKET" =~ ^vyracare-nf-dev-pilot-[a-f0-9]{12}$ ]]
+          suffix=${BUCKET##*-}
+          [[ "$ROLE" == "arn:aws:iam::510253726006:role/vyracare-nf-lifecycle-$suffix" ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 24.15.0
+      - uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: ${{ inputs.role-arn }}
+          role-session-name: nf-lifecycle-check
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Check lifecycle
+        env:
+          BUCKET: ${{ inputs.bucket }}
+        run: node -e 'require("./experiments/cloudfront-versioned/pilot-preflight.cjs").checkLifecycle(process.env.BUCKET)'

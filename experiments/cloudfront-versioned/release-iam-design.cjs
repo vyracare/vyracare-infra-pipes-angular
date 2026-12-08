@@ -9,11 +9,13 @@ function releaseIamDesign({account,bucket,environment,uploaderWorkflow,promoterW
  const config=environments[environment],repo='vyracare/vyracare-app-dashboard-mfe',arn=`arn:aws:s3:::${bucket}`;
  const trust=workflow=>({Version:'2012-10-17',Statement:[{Effect:'Allow',Principal:{Federated:`arn:aws:iam::${account}:oidc-provider/token.actions.githubusercontent.com`},Action:'sts:AssumeRoleWithWebIdentity',Condition:{StringEquals:{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':`repo:${repo}:environment:${config.githubEnvironment}`,'token.actions.githubusercontent.com:ref':config.ref,'token.actions.githubusercontent.com:job_workflow_ref':workflow}}}]});
  const uploader={Version:'2012-10-17',Statement:[
+  {Sid:'ReadBucketLifecycle',Effect:'Allow',Action:'s3:GetLifecycleConfiguration',Resource:arn},
   {Sid:'ReadReleaseObjects',Effect:'Allow',Action:'s3:GetObject',Resource:`${arn}/releases/${environment}/*`},
   {Sid:'CreateReleaseObjects',Effect:'Allow',Action:'s3:PutObject',Resource:`${arn}/releases/${environment}/*`,Condition:{StringEquals:{'s3:if-none-match':'*'}}}
  ]};
  const pointer=`${arn}/pointers/${environment}/current.json`;
  const promoter={Version:'2012-10-17',Statement:[
+  {Sid:'ReadBucketLifecycle',Effect:'Allow',Action:'s3:GetLifecycleConfiguration',Resource:arn},
   {Sid:'ReadPointer',Effect:'Allow',Action:'s3:GetObject',Resource:pointer},
   {Sid:'CreatePointer',Effect:'Allow',Action:'s3:PutObject',Resource:pointer,Condition:{StringEquals:{'s3:if-none-match':'*'}}},
   {Sid:'UpdatePointerConditionally',Effect:'Allow',Action:'s3:PutObject',Resource:pointer,Condition:{Null:{'s3:if-match':'false'}}}
