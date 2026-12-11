@@ -6,7 +6,7 @@ try{
  const environment=process.argv[2]||'dev';
  if(!['dev','hml','production'].includes(environment))throw Error('Invalid pilot environment');
  const bucketName=`vyracare-nf-${environment}-pilot-123456abcdef`;
- const design=releaseIamDesign({account:'123456789012',bucket:bucketName,environment,uploaderWorkflow:`vyracare/vyracare-infra-pipes-angular/.github/workflows/upload.yml@${'a'.repeat(40)}`,promoterWorkflow:`vyracare/vyracare-infra-pipes-angular/.github/workflows/promote.yml@${'b'.repeat(40)}`});
+ const design=releaseIamDesign({account:'123456789012',bucket:bucketName,environment,...(environment==='hml'?{releaseRef:'refs/heads/release/v2026.12.09.13'}:{}),uploaderWorkflow:`vyracare/vyracare-infra-pipes-angular/.github/workflows/upload.yml@${'a'.repeat(40)}`,promoterWorkflow:`vyracare/vyracare-infra-pipes-angular/.github/workflows/promote.yml@${'b'.repeat(40)}`});
  const bucket=`arn:aws:s3:::${bucketName}`,files={};
  for(const role of ['uploader','promoter']){files[role]=path.join(dir,role+'.json');fs.writeFileSync(files[role],JSON.stringify([JSON.stringify(design[role].permissions)]))}
  function simulate(role,action,resource,context){const args=['iam','simulate-custom-policy','--policy-input-list',`file://${files[role].replace(/\\/g,'/')}`,'--action-names',action,'--resource-arns',bucket+'/'+resource,'--output','json'];if(context)args.push('--context-entries',`ContextKeyName=${context.name},ContextKeyValues=${context.value},ContextKeyType=string`);const result=JSON.parse(cp.execFileSync(aws,args,{encoding:'utf8',stdio:'pipe'}));return result.EvaluationResults[0].EvalDecision}
