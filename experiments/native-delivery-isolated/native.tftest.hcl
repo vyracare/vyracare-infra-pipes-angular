@@ -111,3 +111,55 @@ run "reject_cross_account_maintenance_role" {
   }
   expect_failures = [aws_s3_bucket.native]
 }
+
+run "reject_existing_dashboard_dev_bucket" {
+  command = plan
+  variables {
+    environment          = "dev"
+    bucket_name          = "vyracare-app-dashboard-mfe-dev"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-dev-maintenance-123456abcdef"
+  }
+  expect_failures = [var.bucket_name]
+}
+
+run "reject_existing_dashboard_hml_shared_bucket" {
+  command = plan
+  variables {
+    environment          = "hml"
+    bucket_name          = "vyracare-app-dashboard-mfe"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-hml-maintenance-123456abcdef"
+  }
+  expect_failures = [var.bucket_name]
+}
+
+run "reject_existing_dashboard_production_shared_bucket" {
+  command = plan
+  variables {
+    environment          = "production"
+    bucket_name          = "vyracare-app-dashboard-mfe"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-production-maintenance-123456abcdef"
+  }
+  expect_failures = [var.bucket_name]
+}
+
+run "verify_production_origin_scope_and_errors" {
+  command = apply
+  variables {
+    environment          = "production"
+    bucket_name          = "vyracare-nf-production-example"
+    maintenance_role_arn = "arn:aws:iam::123456789012:role/vyracare-nf-production-maintenance-123456abcdef"
+  }
+  assert {
+    condition = (
+      aws_cloudfront_origin_access_control.native.signing_behavior == "always" &&
+      aws_cloudfront_origin_access_control.native.signing_protocol == "sigv4" &&
+      length(aws_cloudfront_distribution.native.custom_error_response) == 0 &&
+      toset(jsondecode(aws_s3_bucket_policy.native.policy).Statement[0].Resource) == toset([
+        "${aws_s3_bucket.native.arn}/releases/production/*",
+        "${aws_s3_bucket.native.arn}/pointers/production/*"
+      ]) &&
+      jsondecode(aws_s3_bucket_policy.native.policy).Statement[0].Condition.StringEquals["AWS:SourceArn"] == aws_cloudfront_distribution.native.arn
+    )
+    error_message = "Production pilot must use signed scoped access without SPA error rewrites."
+  }
+}

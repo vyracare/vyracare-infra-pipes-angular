@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - experiment/native-federation-output
+      - experiment/native-cdn-topology-audit
     paths:
       - 'experiments/native-delivery-isolated/**'
       - 'experiments/cloudfront-versioned/pilot-preflight.cjs'
