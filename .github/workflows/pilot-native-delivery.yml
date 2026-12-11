@@ -6,12 +6,15 @@ on:
       - experiment/native-federation-output
       - experiment/native-cdn-topology-audit
       - experiment/native-hml-exact-ref
+      - experiment/native-hml-trust-plan
     paths:
       - 'experiments/native-delivery-isolated/**'
       - 'experiments/cloudfront-versioned/pilot-preflight.cjs'
       - 'experiments/cloudfront-versioned/pilot-preflight.test.cjs'
       - 'experiments/cloudfront-versioned/release-iam-design.cjs'
       - 'experiments/cloudfront-versioned/release-iam-design.test.cjs'
+      - 'experiments/cloudfront-versioned/plan-hml-trust-rotation.cjs'
+      - 'experiments/cloudfront-versioned/plan-hml-trust-rotation.test.cjs'
       - '.github/workflows/pilot-native-delivery.yml'
   workflow_dispatch:
 
@@ -37,4 +40,4 @@ jobs:
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate -no-color
       - run: terraform test -no-color
-      - run: node --test audit-lifecycle.test.cjs ../cloudfront-versioned/pilot-preflight.test.cjs ../cloudfront-versioned/release-iam-design.test.cjs
+      - run: node --test audit-lifecycle.test.cjs ../cloudfront-versioned/pilot-preflight.test.cjs ../cloudfront-versioned/release-iam-design.test.cjs ../cloudfront-versioned/plan-hml-trust-rotation.test.cjs
