@@ -5,6 +5,7 @@ on:
     branches:
       - experiment/native-federation-output
       - experiment/native-cdn-topology-audit
+      - experiment/native-hml-exact-ref
     paths:
       - 'experiments/native-delivery-isolated/**'
       - 'experiments/cloudfront-versioned/pilot-preflight.cjs'
