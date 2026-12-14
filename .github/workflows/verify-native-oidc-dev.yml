@@ -1,0 +1,33 @@
+name: Verify native delivery OIDC claims in dev
+on:
+  workflow_call:
+    inputs:
+      workflow-sha:
+        required: true
+        type: string
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Require an immutable verifier revision
+        env:
+          VERIFIER_SHA: ${{ inputs.workflow-sha }}
+        run: '[[ "$VERIFIER_SHA" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Checkout pinned verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vyracare/vyracare-infra-pipes-angular
+          ref: ${{ inputs.workflow-sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 24.15.0
+      - name: Verify signature and exact dev claims without exposing token
+        env:
+          EXPECTED_WORKFLOW_SHA: ${{ inputs.workflow-sha }}
+        run: node experiments/cloudfront-versioned/verify-real-dev-token.cjs

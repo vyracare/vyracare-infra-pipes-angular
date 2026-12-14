@@ -9,6 +9,7 @@ on:
       - experiment/native-hml-trust-plan
       - experiment/native-iam-environment-validation
       - experiment/native-deployment-claims
+      - experiment/native-oidc-dev-real
     paths:
       - 'experiments/native-delivery-isolated/**'
       - 'experiments/cloudfront-versioned/pilot-preflight.cjs'
@@ -21,6 +22,8 @@ on:
       - 'experiments/cloudfront-versioned/iam-validate-environments.test.cjs'
       - 'experiments/cloudfront-versioned/verify-release-token.cjs'
       - 'experiments/cloudfront-versioned/verify-release-token.test.cjs'
+      - 'experiments/cloudfront-versioned/verify-real-dev-token.cjs'
+      - '.github/workflows/verify-native-oidc-dev.yml'
       - '.github/workflows/pilot-native-delivery.yml'
   workflow_dispatch:
 
