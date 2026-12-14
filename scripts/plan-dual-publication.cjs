@@ -11,7 +11,8 @@ function list(root,rel='') {
 function publicationPlan(root,commit,environment) {
  root=fs.realpathSync(root);
  if(!/^[a-f0-9]{40}$/i.test(commit||'') || !['dev','hml','production'].includes(environment))throw Error('Expected commit and environment are required');
- const meta=JSON.parse(fs.readFileSync(path.join(root,'artifact-provenance.json'),'utf8'));
+ const provenanceBytes=fs.readFileSync(path.join(root,'artifact-provenance.json'));
+ const meta=JSON.parse(provenanceBytes);
  if(meta.commit!==commit || meta.environment!==environment || !meta.sha256 || typeof meta.sha256!=='object' || Array.isArray(meta.sha256))throw Error('Provenance mismatch');
  const all=list(root).sort();const tracked=all.filter(x=>x!=='artifact-provenance.json');
  if(JSON.stringify(tracked)!==JSON.stringify(Object.keys(meta.sha256).sort()))throw Error('Package contents differ from provenance');
@@ -27,7 +28,7 @@ function publicationPlan(root,commit,environment) {
  for(const group of Object.values(remote.chunks)) {if(!Array.isArray(group))throw Error('Invalid manifest chunks');refs.push(...group)}
  refs.push(...Object.values(imports));
  for(const ref of refs){if(typeof ref!=='string' || !ref || ref.includes('\\') || ref.startsWith('/') || ref.includes(':') || ref.split('/').includes('..') || !tracked.includes(path.posix.join('native',ref)))throw Error(`Missing or unsafe native reference: ${ref}`)}
- return {commit,environment,files:all.map(name=>{const contentType=mime[path.extname(name).toLowerCase()];if(!contentType)throw Error(`Unknown MIME type: ${name}`);return {key:name,contentType,cacheControl:'no-cache'};})};
+ return {commit,environment,artifactDigest:crypto.createHash('sha256').update(provenanceBytes).digest('hex'),files:all.map(name=>{const contentType=mime[path.extname(name).toLowerCase()];if(!contentType)throw Error(`Unknown MIME type: ${name}`);return {key:name,contentType,cacheControl:'no-cache'};})};
 }
 if(require.main===module){try{const [root,commit,environment]=process.argv.slice(2);if(!root)throw Error('Usage: plan-dual-publication.cjs PACKAGE COMMIT ENVIRONMENT');console.log(JSON.stringify(publicationPlan(root,commit,environment),null,2))}catch(error){console.error(error.message);process.exitCode=1}}
 module.exports={publicationPlan};
