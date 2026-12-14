@@ -7,7 +7,9 @@ const sha=body=>crypto.createHash('sha256').update(body).digest('hex');
 async function uploadRelease({root,commit,environment,origin,bucket,store}){
  if(!isPilotBucket(bucket,environment) || !/^https:\/\/[a-z0-9]+\.cloudfront\.net$/.test(origin||''))throw Error('Only an isolated pilot is supported');
  const plan=planVersionedRelease(root,commit,environment,origin);
- const meta=JSON.parse(fs.readFileSync(path.join(root,'artifact-provenance.json'),'utf8'));
+ const provenance=fs.readFileSync(path.join(root,'artifact-provenance.json'));
+ if(sha(provenance)!==plan.artifactDigest)throw Error('Provenance hash mismatch');
+ const meta=JSON.parse(provenance);
  let created=0,verified=0;
  for(const file of plan.files){
   const relative=path.relative(plan.prefix,file.key).split(path.sep).join('/');
