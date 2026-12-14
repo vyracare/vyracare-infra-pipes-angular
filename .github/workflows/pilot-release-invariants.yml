@@ -1,0 +1,36 @@
+name: Native release invariants
+
+on:
+  pull_request:
+    branches: [experiment/native-federation-output]
+    paths:
+      - 'scripts/**'
+      - 'experiments/cloudfront-versioned/**'
+      - '.github/workflows/pilot-release-invariants.yml'
+  push:
+    branches: [experiment/native-federation-output, experiment/native-ci-release-invariants]
+    paths:
+      - 'scripts/**'
+      - 'experiments/cloudfront-versioned/**'
+      - '.github/workflows/pilot-release-invariants.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    name: Offline tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 24.15.0
+      - name: Validate packaging, provenance, upload, promotion and IAM guards
+        run: node --test scripts/*.test.cjs experiments/cloudfront-versioned/*.test.cjs
