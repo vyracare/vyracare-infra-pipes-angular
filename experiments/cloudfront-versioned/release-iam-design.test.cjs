@@ -7,6 +7,19 @@ test('rejects wildcards and unpinned or shared workflows',()=>{for(const patch o
 test('isolated pilot bucket names must match the environment',()=>{for(const environment of ['dev','hml','production']){const bucket=`vyracare-nf-${environment}-pilot-123456abcdef`;const design=releaseIamDesign({...opts,environment,bucket,...(environment==='hml'?{releaseRef:'refs/heads/release/v2026.12.09.13'}:{})});assert.ok(JSON.stringify(design.uploader.permissions).includes(`arn:aws:s3:::${bucket}/releases/${environment}/*`));assert.throws(()=>releaseIamDesign({...opts,environment:environment==='dev'?'hml':'dev',bucket}));}});
 test('allows each role to read lifecycle only on its own pilot bucket',()=>{const p=releaseIamDesign(opts);for(const role of [p.uploader,p.promoter]){const statements=role.permissions.Statement.filter(x=>x.Action==='s3:GetLifecycleConfiguration');assert.deepEqual(statements,[{Sid:'ReadBucketLifecycle',Effect:'Allow',Action:'s3:GetLifecycleConfiguration',Resource:`arn:aws:s3:::${opts.bucket}`}]);assert.ok(!JSON.stringify(role.permissions).includes('PutLifecycleConfiguration'));}});
 
+test('keeps literal conditional create and an unqualified single-valued OIDC audience',()=>{
+ for(const environment of ['dev','hml','production']){
+  const p=releaseIamDesign({...opts,environment,...(environment==='hml'?{releaseRef:'refs/heads/release/v2026.12.09.13'}:{})});
+  for(const [role,sid] of [[p.uploader,'CreateReleaseObjects'],[p.promoter,'CreatePointer']]){
+   const condition=role.permissions.Statement.find(x=>x.Sid===sid).Condition;
+   assert.deepEqual(condition,{StringEquals:{'s3:if-none-match':'*'}});
+   const trust=role.trust.Statement[0].Condition;
+   assert.equal(trust.StringEquals['token.actions.githubusercontent.com:aud'],'sts.amazonaws.com');
+   assert.ok(!Object.keys(trust).some(operator=>operator.startsWith('ForAnyValue:')||operator.startsWith('ForAllValues:')));
+  }
+ }
+});
+
 test('hml requires a specific versioned release and keeps exact matching',()=>{
  const releaseRef='refs/heads/release/v2026.12.09.13';
  for(const invalid of [undefined,'refs/heads/release','refs/heads/release/*','refs/heads/release/v*','refs/heads/develop','refs/heads/release/v2026.12.09.13/extra'])assert.throws(()=>releaseIamDesign({...opts,environment:'hml',releaseRef:invalid}));

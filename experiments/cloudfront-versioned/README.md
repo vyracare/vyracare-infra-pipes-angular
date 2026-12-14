@@ -61,3 +61,9 @@ A execução exige provisionamento temporário de bucket, políticas e papéis c
 ## Ciclo de release totalmente local
 
 `release-lifecycle-offline.cjs` recebe seis diretorios de pacotes duais, nesta ordem: versao anterior e nova de dev, de hml e de production. Usa somente armazenamento, respostas CDN e ponteiros em memoria; nao chama AWS ou rede. Para cada ambiente, verifica bloqueio de promocao incompleta, upload de duas releases, rejeicao de conteudo corrompido e ETag antigo, rollback e manutencao da entrada anterior. Requer dois commits distintos por ambiente. O ensaio nao comprova comportamento real de S3, CloudFront, IAM, autenticacao ou clientes existentes.
+
+## Revisao de avisos do IAM Access Analyzer (14/12/2026)
+
+A validacao de 12 documentos sinteticos (permissoes e confianca dos dois papeis nos tres ambientes) nao retornou `ERROR` ou `SECURITY_WARNING`. Retornou o aviso `WILDCARD_WITHOUT_LIKE_OPERATOR` em `StringEquals` para `s3:if-none-match`; o valor `*` e o valor literal do cabecalho de criacao condicional, e nao um padrao. Trocar por `StringLike` mudaria a condicao. Retornou tambem a sugestao `CONFIRM_AUDIENCE_CLAIM_TYPE`: o desenho usa a claim individual `aud` em `StringEquals`, sem qualificadores de conjunto.
+
+O simulador IAM confirmou 12 decisoes sinteticas em cada ambiente, incluindo `If-None-Match: *` permitido e outro valor ou ausencia negados. A simulacao considera apenas as policies sinteticas fornecidas; nao comprova as permissoes efetivas combinadas, claims OIDC de hml/producao, a configuracao real do bucket ou o comportamento de entrega. Revisao de seguranca e teste real isolado continuam necessarios antes de qualquer promocao.
