@@ -5,16 +5,19 @@ const {planVersionedRelease}=require('../../scripts/plan-versioned-release.cjs')
 const {isPilotBucket}=require('./pilot-target.cjs');
 const validEtag=value=>/^(?:[a-f0-9]{32}(?:-[0-9]+)?|"[a-f0-9]{32}(?:-[0-9]+)?")$/i.test(value||'');
 async function verifyRemote(root,plan,fetcher){
+ const provenanceBytes=fs.readFileSync(path.join(root,'artifact-provenance.json'));
+ if(crypto.createHash('sha256').update(provenanceBytes).digest('hex')!==plan.artifactDigest)throw Error('Provenance hash mismatch');
+ const hashes=JSON.parse(provenanceBytes).sha256;
  const jobs=[...plan.files];let index=0;
- async function worker(){while(index<jobs.length){const file=jobs[index++],local=path.join(root,path.relative(plan.prefix,file.key));
+ async function worker(){while(index<jobs.length){const file=jobs[index++],relative=file.key.slice(plan.prefix.length+1);
   const response=await fetcher(`${new URL(plan.nativeEntry).origin}/${file.key}`,{redirect:'error',headers:{Origin:'https://pilot.example.invalid'},signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error(`Remote object unavailable: ${file.key} (${response.status})`);
   const actualType=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
   if(actualType!==file.contentType.split(';')[0].trim().toLowerCase())throw Error(`MIME mismatch: ${file.key}`);
   if(!(response.headers.get('cache-control')||'').toLowerCase().includes('no-cache') || response.headers.get('access-control-allow-origin')!=='*')throw Error(`Headers invalid: ${file.key}`);
-  const expected=crypto.createHash('sha256').update(fs.readFileSync(local)).digest('hex');
+  const expected=relative==='artifact-provenance.json'?plan.artifactDigest:hashes[relative];
   const actual=crypto.createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
-  if(actual!==expected)throw Error(`Hash mismatch: ${file.key}`);
+  if(!expected || actual!==expected)throw Error(`Hash mismatch: ${file.key}`);
  }}
  await Promise.all(Array.from({length:Math.min(8,jobs.length)},worker));
 }
