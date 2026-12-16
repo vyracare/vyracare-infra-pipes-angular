@@ -60,7 +60,7 @@ A execução exige provisionamento temporário de bucket, políticas e papéis c
 
 ## Ciclo de release totalmente local
 
-`release-lifecycle-offline.cjs` recebe seis diretorios de pacotes duais, nesta ordem: versao anterior e nova de dev, de hml e de production. Usa somente armazenamento, respostas CDN e ponteiros em memoria; nao chama AWS ou rede. Para cada ambiente, verifica bloqueio de promocao incompleta, upload de duas releases, rejeicao de conteudo corrompido e ETag antigo, rollback e manutencao da entrada anterior. Requer dois commits distintos por ambiente. O ensaio nao comprova comportamento real de S3, CloudFront, IAM, autenticacao ou clientes existentes.
+`release-lifecycle-offline.cjs` permite ensaiar um ambiente com `node experiments/cloudfront-versioned/release-lifecycle-offline.cjs dev PACOTE_ANTERIOR PACOTE_NOVO`. O comando também aceita seis diretórios na ordem anterior e novo para dev, hml e production. Cada par deve conter dois commits distintos e pacotes duais verificados. O ensaio usa armazenamento, CDN e ponteiros em memória. Verifica bloqueio de promoção incompleta, repetição de upload sem sobrescrita, rejeição de conteúdo corrompido e de ETag antigo, e acesso aos dois releases durante troca e reversão.
 
 ## Revisao de avisos do IAM Access Analyzer (14/12/2026)
 
