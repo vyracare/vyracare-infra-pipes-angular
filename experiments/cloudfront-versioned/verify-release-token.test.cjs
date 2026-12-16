@@ -20,7 +20,7 @@ function scenario(environment, role) {
   const workflow = role === 'uploader' ? uploaderWorkflow : promoterWorkflow;
   const ref = environment === 'dev' ? 'refs/heads/develop' : environment === 'hml' ? releaseRef : 'refs/heads/main';
   return { options, claims: { iss: 'https://token.actions.githubusercontent.com', aud: 'sts.amazonaws.com',
-    repository: repo, environment, ref, sub: `repo:${repo}:environment:${environment}`,
+    repository: repo, environment, ref, sub: `repo:vyracare@232079025/vyracare-app-dashboard-mfe@1455344612:environment:${environment}`,
     job_workflow_ref: workflow, job_workflow_sha: workflow.split('@')[1], iat: 1000, exp: 1200 } };
 }
 
@@ -41,6 +41,11 @@ test('rejects mismatched or missing security claims and expiration', () => {
   }
   assert.throws(() => verifyReleaseToken(sign({ ...claims, exp: 1000 }), jwks, options, 1100), /validity/);
   assert.throws(() => verifyReleaseToken(sign(claims), jwks, { ...options, releaseRef: 'refs/heads/release/*' }, 1100), /release ref/);
+});
+
+test('rejects the former name-only subject for an immutable-subject repository', () => {
+  const { options, claims } = scenario('dev', 'uploader');
+  assert.throws(() => verifyReleaseToken(sign({ ...claims, sub: `repo:${repo}:environment:dev` }), jwks, options, 1100), /subject/);
 });
 
 test('rejects forged signatures and invalid options', () => {

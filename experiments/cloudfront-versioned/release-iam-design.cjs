@@ -7,8 +7,11 @@ function releaseIamDesign({account,bucket,environment,uploaderWorkflow,promoterW
  const pattern=/^vyracare\/vyracare-infra-pipes-angular\/\.github\/workflows\/[a-z0-9-]+\.yml@[a-f0-9]{40}$/;
  if(!pattern.test(uploaderWorkflow||'') || !pattern.test(promoterWorkflow||'') || uploaderWorkflow===promoterWorkflow)throw Error('Two distinct pinned reusable workflows are required');
  if(environment==='hml'){if(typeof releaseRef!=='string'||!/^refs\/heads\/release\/v[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+$/.test(releaseRef))throw Error('An exact versioned release ref is required for hml')}else if(releaseRef!==undefined)throw Error('Release ref is only valid for hml');
- const config=environments[environment],ref=environment==='hml'?releaseRef:config.ref,repo='vyracare/vyracare-app-dashboard-mfe',arn=`arn:aws:s3:::${bucket}`;
- const trust=workflow=>({Version:'2012-10-17',Statement:[{Effect:'Allow',Principal:{Federated:`arn:aws:iam::${account}:oidc-provider/token.actions.githubusercontent.com`},Action:'sts:AssumeRoleWithWebIdentity',Condition:{StringEquals:{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':`repo:${repo}:environment:${config.githubEnvironment}`,'token.actions.githubusercontent.com:ref':ref,'token.actions.githubusercontent.com:job_workflow_ref':workflow}}}]});
+ const config=environments[environment],ref=environment==='hml'?releaseRef:config.ref;
+ // Immutable subject segment observed from the Dashboard OIDC token.
+ const immutableRepo='vyracare@232079025/vyracare-app-dashboard-mfe@1455344612';
+ const arn=`arn:aws:s3:::${bucket}`;
+ const trust=workflow=>({Version:'2012-10-17',Statement:[{Effect:'Allow',Principal:{Federated:`arn:aws:iam::${account}:oidc-provider/token.actions.githubusercontent.com`},Action:'sts:AssumeRoleWithWebIdentity',Condition:{StringEquals:{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':`repo:${immutableRepo}:environment:${config.githubEnvironment}`,'token.actions.githubusercontent.com:ref':ref,'token.actions.githubusercontent.com:job_workflow_ref':workflow}}}]});
  const uploader={Version:'2012-10-17',Statement:[
   {Sid:'ReadBucketLifecycle',Effect:'Allow',Action:'s3:GetLifecycleConfiguration',Resource:arn},
   {Sid:'ReadReleaseObjects',Effect:'Allow',Action:'s3:GetObject',Resource:`${arn}/releases/${environment}/*`},
