@@ -10,9 +10,9 @@ The Dashboard repository was created on 2025-09-13. GitHub REST reports reposito
 repo:vyracare/vyracare-app-dashboard-mfe:environment:dev
 ```
 
-Do not put the owner and repository IDs into `sub` while the repository uses the default template. Those IDs are separate claims (`repository_owner_id` and `repository_id`). The immutable subject form would be `repo:vyracare@232079025/vyracare-app-dashboard-mfe@1056181908:environment:dev`, but it requires the repository to use immutable subject claims; that is not the current configuration. A prior design used the wrong repository ID `1455344612` (the Finance MFE ID) and must not be used.
+Do not put the owner and repository IDs into `sub` while the repository uses the default template. Those IDs are separate claims (`repository_owner_id` and `repository_id`). The immutable subject form would be `repo:vyracare@232079025/vyracare-app-dashboard-mfe@1056181908:environment:dev`, but it requires the repository to use immutable subject claims; that is not the current configuration.
 
-The live AWS `AssumeRoleWithWebIdentity` check in [run #49328813525](https://github.com/vyracare/vyracare-infra-pipes-angular/actions/runs/49328813525) succeeded with the reusable workflow pinned at `a8d8376edfe61d2b5a49c070cc749549dd5f1c1a`. Its verifier compared the token subject to the default, name-based value above. This corroborates keeping the existing default subject in the design.
+The live AWS `AssumeRoleWithWebIdentity` check in [Dashboard run #49328813525](https://github.com/vyracare/vyracare-app-dashboard-mfe/actions/runs/49328813525) succeeded with the reusable workflow pinned at `a8d8376edfe61d2b5a49c070cc749549dd5f1c1a`. Its verifier compared the token subject to the default, name-based value above. This corroborates keeping the existing default subject in the design.
 
 ## AWS condition keys and GitHub documentation
 
