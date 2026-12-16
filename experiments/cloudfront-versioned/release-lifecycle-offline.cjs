@@ -53,6 +53,11 @@ async function exercise(environment, oldRoot, newRoot) {
   await assert.rejects(promote({ ...old, expected: 'create', store: pointerStore, fetcher }), /unavailable/);
   assert.equal(pointer, null, 'partial upload must not change pointer');
   const uploadedOld = await uploadRelease({ ...old, store: releaseStore });
+  assert.deepEqual(await uploadRelease({ ...old, store: releaseStore }), {
+    prefix: uploadedOld.prefix,
+    created: 0,
+    verified: uploadedOld.created
+  }, 'repeated upload must verify existing objects');
   const initial = await promote({ ...old, expected: 'create', store: pointerStore, fetcher });
   const oldEtag = etag;
   const uploadedNew = await uploadRelease({ ...next, store: releaseStore });
@@ -64,11 +69,13 @@ async function exercise(environment, oldRoot, newRoot) {
   assert.equal(etag, oldEtag, 'corrupt CDN content must not change pointer');
   candidate[1].body = originalBody;
   const switched = await promote({ ...next, expected: oldEtag, store: pointerStore, fetcher });
+  assert.ok((await fetcher(initial.entry)).ok, 'previous release must still serve an open client');
   const newEtag = etag;
   await assert.rejects(promote({ ...old, expected: oldEtag, store: pointerStore, fetcher }), /precondition/);
   assert.equal(JSON.parse(pointer).nativeEntry, switched.entry, 'stale ETag must not roll back');
   const reverted = await promote({ ...old, expected: newEtag, store: pointerStore, fetcher });
   assert.equal(reverted.entry, initial.entry);
+  assert.ok((await fetcher(switched.entry)).ok, 'reverted release must still serve an open client');
   assert.notEqual(etag, oldEtag, 'rollback must create a distinct pointer revision');
   const oldEntry = objects.get(new URL(initial.entry).pathname.slice(1));
   assert.ok(oldEntry && digest(oldEntry.body) === digest(fs.readFileSync(path.join(oldRoot, 'native/remoteEntry.json'))));
@@ -78,8 +85,15 @@ async function exercise(environment, oldRoot, newRoot) {
 
 (async () => {
   const args = process.argv.slice(2);
-  if (args.length !== 6) throw new Error('Usage: node release-lifecycle-offline.cjs DEV_OLD DEV_NEW HML_OLD HML_NEW PROD_OLD PROD_NEW');
-  for (const [i, environment] of ['dev', 'hml', 'production'].entries()) {
+  const environments = ['dev', 'hml', 'production'];
+  if (args.length === 3 && environments.includes(args[0])) {
+    await exercise(args[0], path.resolve(args[1]), path.resolve(args[2]));
+    return;
+  }
+  if (args.length !== 6) {
+    throw new Error('Usage: node release-lifecycle-offline.cjs ENVIRONMENT OLD NEW, or supply all six paths in Dev, HML and production order');
+  }
+  for (const [i, environment] of environments.entries()) {
     await exercise(environment, path.resolve(args[i * 2]), path.resolve(args[i * 2 + 1]));
   }
 })().catch(error => { console.error(error.message); process.exitCode = 1; });
