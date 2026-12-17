@@ -1,0 +1,140 @@
+{
+    "terraform":  {
+                      "backend":  {
+                                      "s3":  {
+
+                                             }
+                                  },
+                      "required_version":  "\u003e= 1.10.0",
+                      "required_providers":  {
+                                                 "aws":  {
+                                                             "version":  "~\u003e 5.0",
+                                                             "source":  "hashicorp/aws"
+                                                         }
+                                             }
+                  },
+    "provider":  {
+                     "aws":  {
+                                 "region":  "us-east-1",
+                                 "allowed_account_ids":  [
+                                                             "510253726006"
+                                                         ]
+                             }
+                 },
+    "resource":  {
+                     "aws_iam_role":  {
+                                          "finance_uploader":  {
+                                                                   "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare@232079025/vyracare-app-finance-mfe@1455344612:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-finance\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                   "description":  "VyraCare isolated Native Dev finance uploader",
+                                                                   "name":  "vyracare-nf-release-up-fb085ea084f9",
+                                                                   "max_session_duration":  3600
+                                                               },
+                                          "finance_promoter":  {
+                                                                   "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare@232079025/vyracare-app-finance-mfe@1455344612:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-finance\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                   "description":  "VyraCare isolated Native Dev finance promoter",
+                                                                   "name":  "vyracare-nf-release-promote-fb085ea084f9",
+                                                                   "max_session_duration":  3600
+                                                               },
+                                          "proceedings_uploader":  {
+                                                                       "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-app-proceedings-mfe:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-proceedings\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                       "description":  "VyraCare isolated Native Dev proceedings uploader",
+                                                                       "name":  "vyracare-nf-release-up-b38321f3b59b",
+                                                                       "max_session_duration":  3600
+                                                                   },
+                                          "proceedings_promoter":  {
+                                                                       "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-app-proceedings-mfe:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-proceedings\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                       "description":  "VyraCare isolated Native Dev proceedings promoter",
+                                                                       "name":  "vyracare-nf-release-promote-b38321f3b59b",
+                                                                       "max_session_duration":  3600
+                                                                   },
+                                          "profile_uploader":  {
+                                                                   "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-app-profile-mfe:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-profile\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                   "description":  "VyraCare isolated Native Dev profile uploader",
+                                                                   "name":  "vyracare-nf-release-up-cd54b933d673",
+                                                                   "max_session_duration":  3600
+                                                               },
+                                          "profile_promoter":  {
+                                                                   "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-app-profile-mfe:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-profile\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                   "description":  "VyraCare isolated Native Dev profile promoter",
+                                                                   "name":  "vyracare-nf-release-promote-cd54b933d673",
+                                                                   "max_session_duration":  3600
+                                                               },
+                                          "user_uploader":  {
+                                                                "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-app-user-mfe:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-user\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                "description":  "VyraCare isolated Native Dev user uploader",
+                                                                "name":  "vyracare-nf-release-up-cc2e6c6c2493",
+                                                                "max_session_duration":  3600
+                                                            },
+                                          "user_promoter":  {
+                                                                "assume_role_policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-app-user-mfe:environment:nf-oidc-pilot\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/experiment/native-federation-user\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61\"}}}]}",
+                                                                "description":  "VyraCare isolated Native Dev user promoter",
+                                                                "name":  "vyracare-nf-release-promote-cc2e6c6c2493",
+                                                                "max_session_duration":  3600
+                                                            }
+                                      },
+                     "aws_iam_role_policy":  {
+                                                 "finance_uploader":  {
+                                                                          "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9\"},{\"Sid\":\"ReadReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9/releases/dev/*\"},{\"Sid\":\"CreateReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9/releases/dev/*\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E6M6S7977KQT7\"}]}",
+                                                                          "name":  "pilot-native-release",
+                                                                          "role":  "${aws_iam_role.finance_uploader.name}"
+                                                                      },
+                                                 "finance_promoter":  {
+                                                                          "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9\"},{\"Sid\":\"ReadPointer\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9/pointers/dev/current.json\"},{\"Sid\":\"CreatePointer\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9/pointers/dev/current.json\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"UpdatePointerConditionally\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-fb085ea084f9/pointers/dev/current.json\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E6M6S7977KQT7\"}]}",
+                                                                          "name":  "pilot-native-release",
+                                                                          "role":  "${aws_iam_role.finance_promoter.name}"
+                                                                      },
+                                                 "proceedings_uploader":  {
+                                                                              "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b\"},{\"Sid\":\"ReadReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b/releases/dev/*\"},{\"Sid\":\"CreateReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b/releases/dev/*\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E3JLJP62MWHX9G\"}]}",
+                                                                              "name":  "pilot-native-release",
+                                                                              "role":  "${aws_iam_role.proceedings_uploader.name}"
+                                                                          },
+                                                 "proceedings_promoter":  {
+                                                                              "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b\"},{\"Sid\":\"ReadPointer\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b/pointers/dev/current.json\"},{\"Sid\":\"CreatePointer\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b/pointers/dev/current.json\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"UpdatePointerConditionally\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-b38321f3b59b/pointers/dev/current.json\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E3JLJP62MWHX9G\"}]}",
+                                                                              "name":  "pilot-native-release",
+                                                                              "role":  "${aws_iam_role.proceedings_promoter.name}"
+                                                                          },
+                                                 "profile_uploader":  {
+                                                                          "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673\"},{\"Sid\":\"ReadReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673/releases/dev/*\"},{\"Sid\":\"CreateReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673/releases/dev/*\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E105ZRZBF1HNDP\"}]}",
+                                                                          "name":  "pilot-native-release",
+                                                                          "role":  "${aws_iam_role.profile_uploader.name}"
+                                                                      },
+                                                 "profile_promoter":  {
+                                                                          "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673\"},{\"Sid\":\"ReadPointer\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673/pointers/dev/current.json\"},{\"Sid\":\"CreatePointer\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673/pointers/dev/current.json\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"UpdatePointerConditionally\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cd54b933d673/pointers/dev/current.json\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E105ZRZBF1HNDP\"}]}",
+                                                                          "name":  "pilot-native-release",
+                                                                          "role":  "${aws_iam_role.profile_promoter.name}"
+                                                                      },
+                                                 "user_uploader":  {
+                                                                       "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493\"},{\"Sid\":\"ReadReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493/releases/dev/*\"},{\"Sid\":\"CreateReleaseObjects\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493/releases/dev/*\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E3UDY1MFA33KSS\"}]}",
+                                                                       "name":  "pilot-native-release",
+                                                                       "role":  "${aws_iam_role.user_uploader.name}"
+                                                                   },
+                                                 "user_promoter":  {
+                                                                       "policy":  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadBucketLifecycle\",\"Effect\":\"Allow\",\"Action\":\"s3:GetLifecycleConfiguration\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493\"},{\"Sid\":\"ReadPointer\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493/pointers/dev/current.json\"},{\"Sid\":\"CreatePointer\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493/pointers/dev/current.json\",\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"UpdatePointerConditionally\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-nf-dev-pilot-cc2e6c6c2493/pointers/dev/current.json\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"ReadPilotDistribution\",\"Effect\":\"Allow\",\"Action\":\"cloudfront:GetDistribution\",\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E3UDY1MFA33KSS\"}]}",
+                                                                       "name":  "pilot-native-release",
+                                                                       "role":  "${aws_iam_role.user_promoter.name}"
+                                                                   }
+                                             }
+                 },
+    "output":  {
+                   "release_roles":  {
+                                         "value":  {
+                                                       "finance":  {
+                                                                       "uploader":  "${aws_iam_role.finance_uploader.arn}",
+                                                                       "promoter":  "${aws_iam_role.finance_promoter.arn}"
+                                                                   },
+                                                       "proceedings":  {
+                                                                           "uploader":  "${aws_iam_role.proceedings_uploader.arn}",
+                                                                           "promoter":  "${aws_iam_role.proceedings_promoter.arn}"
+                                                                       },
+                                                       "profile":  {
+                                                                       "uploader":  "${aws_iam_role.profile_uploader.arn}",
+                                                                       "promoter":  "${aws_iam_role.profile_promoter.arn}"
+                                                                   },
+                                                       "user":  {
+                                                                    "uploader":  "${aws_iam_role.user_uploader.arn}",
+                                                                    "promoter":  "${aws_iam_role.user_promoter.arn}"
+                                                                }
+                                                   }
+                                     }
+               }
+}
