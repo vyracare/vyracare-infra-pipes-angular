@@ -5,6 +5,7 @@ on:
       bucket: { required: true, type: string }
       role-arn: { required: true, type: string }
       distribution-id: { required: true, type: string }
+      artifact-commit: { required: false, type: string, default: '' }
 permissions:
   contents: read
   actions: read
@@ -20,11 +21,13 @@ jobs:
           BUCKET: ${{ inputs.bucket }}
           ROLE: ${{ inputs.role-arn }}
           DISTRIBUTION: ${{ inputs.distribution-id }}
+          COMMIT: ${{ inputs.artifact-commit || github.sha }}
         run: |
           set -euo pipefail
           [[ "$BUCKET" =~ ^vyracare-nf-dev-pilot-[a-f0-9]{12}$ ]]
           [[ "$ROLE" =~ ^arn:aws:iam::510253726006:role/vyracare-nf-release-up-[a-f0-9]{12}$ ]]
           [[ "$DISTRIBUTION" =~ ^E[A-Z0-9]+$ ]]
+          [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -48,9 +51,10 @@ jobs:
         env:
           BUCKET: ${{ inputs.bucket }}
           DISTRIBUTION: ${{ inputs.distribution-id }}
-          COMMIT: ${{ github.sha }}
+          COMMIT: ${{ inputs.artifact-commit || github.sha }}
         run: |
           set -euo pipefail
           artifact="$RUNNER_TEMP/native-release-artifact"
           origin=$(node .infra-pipes-angular/experiments/cloudfront-versioned/pilot-preflight.cjs "$artifact" "$COMMIT" "$BUCKET" "$DISTRIBUTION")
           node .infra-pipes-angular/experiments/cloudfront-versioned/upload-release.cjs "$artifact" "$COMMIT" dev "$origin" "$BUCKET"
+
