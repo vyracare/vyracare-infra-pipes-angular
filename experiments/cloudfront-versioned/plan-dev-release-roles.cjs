@@ -2,12 +2,19 @@
 
 const { releaseIamDesign } = require('./release-iam-design.cjs');
 
-const caller = 'vyracare/vyracare-app-dashboard-mfe';
+const approvedRemotes = new Set(['dashboard', 'user', 'profile', 'proceedings', 'finance']);
 const pilotEnvironment = 'nf-oidc-pilot';
-const pilotRef = 'refs/heads/experiment/native-federation-dashboard';
 const oidc = 'token.actions.githubusercontent.com';
 
-function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, callerRef, githubEnvironment }) {
+function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, callerRef, githubEnvironment, remote = 'dashboard' }) {
+  if (!approvedRemotes.has(remote)) throw new Error('Expected an approved remote in the isolated Dev pilot');
+  const caller = 'vyracare/vyracare-app-' + remote + '-mfe';
+  const pilotRef = 'refs/heads/experiment/native-federation-' + remote;
+  if (remote !== 'dashboard') {
+    const { createHash } = require('node:crypto');
+    const suffix = createHash('sha256').update('vyracare/native-federation/dev/pilot/' + remote).digest('hex').slice(0, 12);
+    if (bucket !== 'vyracare-nf-dev-pilot-' + suffix) throw new Error('The isolated bucket must belong to the selected remote');
+  }
   if (account !== '510253726006') throw new Error('Expected the configured VyraCare pilot account');
   if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '')) {
     throw new Error('Expected an isolated Dev pilot bucket');
@@ -19,7 +26,7 @@ function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, cal
     throw new Error('Expected the exact reusable workflow commit');
   }
   if (callerRef !== pilotRef || githubEnvironment !== pilotEnvironment) {
-    throw new Error('The caller must match the isolated Dashboard branch and environment');
+    throw new Error('The caller must match the isolated remote branch and environment');
   }
 
   const workflowRoot = 'vyracare/vyracare-infra-pipes-angular/.github/workflows';
@@ -65,3 +72,4 @@ if (require.main === module) {
 }
 
 module.exports = { planDevReleaseRoles };
+
