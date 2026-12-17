@@ -1,13 +1,18 @@
 'use strict';
 
-// Read-only preflight for disposable dev delivery trials. No credentials are logged.
+// Read-only preflight for isolated Dev and HML delivery trials. No credentials are logged.
 const cp = require('node:child_process');
 const {planVersionedRelease} = require('../../scripts/plan-versioned-release.cjs');
 const {validate} = require('../../scripts/validate-cloudfront-cache.cjs');
 const {auditLifecycle} = require('../native-delivery-isolated/audit-lifecycle.cjs');
 
-function checkLifecycle(bucket, execute = cp.execFileSync) {
-  if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '')) throw Error('Expected isolated dev pilot');
+function isDeliveryPilot(bucket, environment) {
+  return ['dev', 'hml'].includes(environment) &&
+    new RegExp(`^vyracare-nf-${environment}-pilot-[a-f0-9]{12}$`).test(bucket || '');
+}
+
+function checkLifecycle(bucket, execute = cp.execFileSync, environment = 'dev') {
+  if (!isDeliveryPilot(bucket, environment)) throw Error(`Expected isolated ${environment} pilot`);
   const aws = process.platform === 'win32' ? 'aws.exe' : 'aws';
   let output;
   try {
@@ -22,7 +27,7 @@ function checkLifecycle(bucket, execute = cp.execFileSync) {
 }
 
 function checkDistribution(distribution, bucket, plan) {
-  if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '') || plan?.environment !== 'dev') throw Error('Expected isolated dev pilot');
+  if (!isDeliveryPilot(bucket, plan?.environment)) throw Error('Expected isolated pilot for the release environment');
   if (distribution?.Status !== 'Deployed' || distribution?.DistributionConfig?.Enabled !== true ||
       !/^[a-z0-9]+\.cloudfront\.net$/.test(distribution.DomainName || '')) throw Error('Distribution is not deployed');
   const config = distribution.DistributionConfig;
@@ -42,14 +47,14 @@ function checkDistribution(distribution, bucket, plan) {
 
 if (require.main === module) {
   try {
-    const [root, commit, bucket, distributionId] = process.argv.slice(2);
-    if (!root || !/^[a-f0-9]{40}$/.test(commit || '') || !/^E[A-Z0-9]+$/.test(distributionId || '')) throw Error('Invalid pilot inputs');
+    const [root, commit, bucket, distributionId, environment = 'dev'] = process.argv.slice(2);
+    if (!root || !isDeliveryPilot(bucket, environment) || !/^[a-f0-9]{40}$/.test(commit || '') || !/^E[A-Z0-9]+$/.test(distributionId || '')) throw Error('Invalid pilot inputs');
     const aws = process.platform === 'win32' ? 'aws.exe' : 'aws';
     const data = JSON.parse(cp.execFileSync(aws, ['cloudfront', 'get-distribution', '--id', distributionId, '--output', 'json'], {encoding:'utf8', stdio:'pipe'}));
     const origin = `https://${data.Distribution?.DomainName}`;
-    const plan = planVersionedRelease(root, commit, 'dev', origin);
+    const plan = planVersionedRelease(root, commit, environment, origin);
     const verifiedOrigin = checkDistribution(data.Distribution, bucket, plan);
-    checkLifecycle(bucket);
+    checkLifecycle(bucket, cp.execFileSync, environment);
     console.log(verifiedOrigin);
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

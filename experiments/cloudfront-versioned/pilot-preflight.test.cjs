@@ -30,3 +30,18 @@ test('fails closed on denied access, invalid output, dangerous rules and non-pil
   assert.throws(() => checkLifecycle(bucket, () => JSON.stringify({Rules:[{Status:'Enabled', Expiration:{Days:1}}]})), /requires review/);
   assert.throws(() => checkLifecycle('production', () => { throw Error('must not call AWS'); }), /isolated dev pilot/);
 });
+
+test('accepts HML only with an isolated bucket and plan for HML', () => {
+  const hmlBucket = 'vyracare-nf-hml-pilot-123456abcdef';
+  const hmlPlan = {environment:'hml',files:[{key:'releases/hml/example/entry.js',cacheControl:'no-cache'}]};
+  const hmlDistribution = distribution();
+  hmlDistribution.DistributionConfig.Origins.Items[0].DomainName = `${hmlBucket}.s3.us-east-1.amazonaws.com`;
+
+  assert.equal(checkDistribution(hmlDistribution, hmlBucket, hmlPlan), 'https://example.cloudfront.net');
+  assert.throws(() => checkDistribution(hmlDistribution, hmlBucket, plan), /release environment/);
+  assert.throws(() => checkDistribution(hmlDistribution, hmlBucket, {...hmlPlan, environment:'production'}), /release environment/);
+  assert.equal(checkLifecycle(hmlBucket, () => JSON.stringify({
+    Rules:[{Status:'Enabled', AbortIncompleteMultipartUpload:{DaysAfterInitiation:7}}]
+  }), 'hml').enabledRules, 1);
+  assert.throws(() => checkLifecycle(hmlBucket, () => { throw Error('must not call AWS'); }), /isolated dev pilot/);
+});
