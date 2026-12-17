@@ -26,7 +26,8 @@ for (const remote of remotes) {
     const data = planDevReleaseRoles({ ...approved, remote, bucket, callerRef });
     for (const [kind, workflow] of [['uploader', 'upload'], ['promoter', 'promote']]) {
       const statement = data[kind].trust.Statement[0].Condition.StringEquals;
-      assert.equal(statement[oidc + ':sub'], 'repo:vyracare/vyracare-app-' + remote + '-mfe:environment:nf-oidc-pilot');
+      const subject = remote === 'finance' ? 'repo:vyracare@232079025/vyracare-app-finance-mfe@1455344612' : 'repo:vyracare/vyracare-app-' + remote + '-mfe';
+      assert.equal(statement[oidc + ':sub'], subject + ':environment:nf-oidc-pilot');
       assert.equal(statement[oidc + ':ref'], callerRef);
       assert.equal(statement[oidc + ':job_workflow_ref'], 'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + workflow + '.yml@' + workflowSha);
       assert.ok(data[kind].permissions.Statement.every(grant => String(grant.Resource).includes(bucket) || String(grant.Resource).endsWith('/' + approved.distributionId)));

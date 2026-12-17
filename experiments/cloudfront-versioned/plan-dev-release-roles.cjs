@@ -40,7 +40,8 @@ function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, cal
 
   for (const role of Object.values(design)) {
     const conditions = role.trust.Statement[0].Condition.StringEquals;
-    conditions[oidc + ':sub'] = 'repo:' + caller + ':environment:' + pilotEnvironment;
+    const subject = remote === 'finance' ? 'repo:vyracare@232079025/vyracare-app-finance-mfe@1455344612' : 'repo:' + caller;
+    conditions[oidc + ':sub'] = subject + ':environment:' + pilotEnvironment;
     conditions[oidc + ':ref'] = pilotRef;
     role.permissions.Statement.push({
       Sid: 'ReadPilotDistribution',
