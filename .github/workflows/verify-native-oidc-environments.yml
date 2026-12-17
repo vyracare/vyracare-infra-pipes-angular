@@ -1,0 +1,38 @@
+name: Verify Native Federation deployment OIDC claims
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      workflow-sha:
+        required: true
+        type: string
+jobs:
+  verify:
+    if: github.repository == 'vyracare/vyracare-app-dashboard-mfe' && (inputs.environment == 'dev' && github.ref == 'refs/heads/develop' || inputs.environment == 'hml' && startsWith(github.ref, 'refs/heads/release/v') || inputs.environment == 'production' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Require a pinned verifier revision
+        env:
+          VERIFIER_SHA: ${{ inputs.workflow-sha }}
+        run: '[[ "$VERIFIER_SHA" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Checkout the pinned verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vyracare/vyracare-infra-pipes-angular
+          ref: ${{ inputs.workflow-sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 24.15.0
+      - name: Verify the signature and environment claims
+        env:
+          EXPECTED_ENVIRONMENT: ${{ inputs.environment }}
+          EXPECTED_WORKFLOW_SHA: ${{ inputs.workflow-sha }}
+        run: node experiments/cloudfront-versioned/verify-real-deployment-token.cjs

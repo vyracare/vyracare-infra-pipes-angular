@@ -7,7 +7,7 @@ const { releaseIamDesign } = require('./release-iam-design.cjs');
 function verifyReleaseToken(token, jwks, options, now = Math.floor(Date.now() / 1000)) {
   if (!options || !['uploader', 'promoter'].includes(options.role)) throw Error('Invalid release role');
   const design = releaseIamDesign({
-    account: '123456789012', bucket: 'vyracare-nf-pilot-123456abcdef',
+    account: '123456789012', bucket: `vyracare-nf-${options.environment}-pilot-123456abcdef`,
     environment: options.environment, uploaderWorkflow: options.uploaderWorkflow,
     promoterWorkflow: options.promoterWorkflow,
     ...(options.releaseRef === undefined ? {} : { releaseRef: options.releaseRef })
