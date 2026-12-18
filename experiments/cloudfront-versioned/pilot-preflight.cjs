@@ -1,13 +1,13 @@
 'use strict';
 
-// Read-only preflight for isolated Dev and HML delivery trials. No credentials are logged.
+// Read-only preflight for isolated Native Federation delivery. No credentials are logged.
 const cp = require('node:child_process');
 const {planVersionedRelease} = require('../../scripts/plan-versioned-release.cjs');
 const {validate} = require('../../scripts/validate-cloudfront-cache.cjs');
 const {auditLifecycle} = require('../native-delivery-isolated/audit-lifecycle.cjs');
 
 function isDeliveryPilot(bucket, environment) {
-  return ['dev', 'hml'].includes(environment) &&
+  return ['dev', 'hml', 'production'].includes(environment) &&
     new RegExp(`^vyracare-nf-${environment}-pilot-[a-f0-9]{12}$`).test(bucket || '');
 }
 

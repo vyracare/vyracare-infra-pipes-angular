@@ -45,3 +45,17 @@ test('accepts HML only with an isolated bucket and plan for HML', () => {
   }), 'hml').enabledRules, 1);
   assert.throws(() => checkLifecycle(hmlBucket, () => { throw Error('must not call AWS'); }), /isolated dev pilot/);
 });
+
+test('requires a production plan, bucket and CloudFront origin to agree', () => {
+  const production = 'vyracare-nf-production-pilot-123456abcdef';
+  const productionPlan = {environment:'production',files:[{
+    key:'releases/production/example/entry.js',cacheControl:'no-cache'
+  }]};
+  const cloudfront = distribution();
+  cloudfront.DistributionConfig.Origins.Items[0].DomainName = `${production}.s3.us-east-1.amazonaws.com`;
+
+  assert.equal(checkDistribution(cloudfront, production, productionPlan), 'https://example.cloudfront.net');
+  assert.throws(() => checkDistribution(cloudfront, bucket, productionPlan), /release environment/);
+  assert.throws(() => checkDistribution(distribution(), production, productionPlan), /origin does not match/);
+  assert.throws(() => checkLifecycle(bucket, () => { throw new Error('must not call AWS'); }, 'production'), /isolated production pilot/);
+});
