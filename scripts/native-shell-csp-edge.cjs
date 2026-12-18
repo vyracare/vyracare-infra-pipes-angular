@@ -14,7 +14,8 @@ function routeWebShell(event) {
 function addWebShellHeaders(event, policy) {
   const response = event.response;
   const headers = response.headers;
-  const type = headers['content-type']?.value ?? '';
+  const contentType = headers['content-type'];
+  const type = contentType ? contentType.value : '';
   if (/^text\/html(?:[;\s]|$)/i.test(type)) {
     headers['content-security-policy'] = { value: policy };
     headers['x-content-type-options'] = { value: 'nosniff' };

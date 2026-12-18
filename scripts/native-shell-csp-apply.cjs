@@ -102,8 +102,8 @@ async function ensureFunction(name, source, kind, temporary, permitCreation) {
   const { TestResult: result } = await aws('cloudfront', 'test-function', '--name', name, '--if-match', etag,
     '--stage', 'DEVELOPMENT', '--event-object', 'fileb://' + fixture);
   if (result.FunctionErrorMessage) throw new Error('CloudFront function test failed: ' + result.FunctionErrorMessage);
-  const output = JSON.parse(result.FunctionOutput);
-  if (kind === 'request' ? output.uri !== '/index.html' : !output.headers['content-security-policy']) {
+  const output = JSON.parse(result.FunctionOutput)[kind];
+  if (kind === 'request' ? output?.uri !== '/index.html' : !output?.headers?.['content-security-policy']) {
     throw new Error('CloudFront function did not return the expected routing or CSP');
   }
   const published = await aws('cloudfront', 'publish-function', '--name', name, '--if-match', etag);
