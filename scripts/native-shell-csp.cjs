@@ -43,31 +43,19 @@ function assertIndexScripts(html, policy) {
   if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(source)) throw new Error('Candidate index contains an inline handler');
 }
 
-function policyConfig(environment) {
-  return {
-    Name: 'vyracare-native-shell-csp-' + environment,
-    Comment: 'VyraCare web shell with Native and legacy release origins',
-    SecurityHeadersConfig: {
-      ContentSecurityPolicy: { Override: true, ContentSecurityPolicy: policyFor(environment) },
-      ContentTypeOptions: { Override: true },
-      ReferrerPolicy: { Override: true, ReferrerPolicy: 'strict-origin-when-cross-origin' }
-    }
-  };
-}
-
 if (require.main === module) {
   try {
     const [environment, ...files] = process.argv.slice(2);
-    const policy = policyConfig(environment);
+    const policy = policyFor(environment);
     for (const file of files) {
       if (!fs.statSync(file).isFile()) throw new Error('Expected an index file: ' + path.basename(file));
-      assertIndexScripts(fs.readFileSync(file), policy.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy);
+      assertIndexScripts(fs.readFileSync(file), policy);
     }
-    console.log(JSON.stringify(policy));
+    console.log(policy);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
   }
 }
 
-module.exports = { assertIndexScripts, policyFor, policyConfig, target };
+module.exports = { assertIndexScripts, policyFor, target };
