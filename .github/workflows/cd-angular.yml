@@ -108,7 +108,7 @@ jobs:
             PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
           fi
           echo "Usando projeto: $PROJECT"
-          node --test .infra-pipes-angular/scripts/resolve-legacy-cd-output.test.cjs .infra-pipes-angular/scripts/validate-legacy-cd-artifact.test.cjs
+          node --test .infra-pipes-angular/scripts/resolve-legacy-cd-output.test.cjs .infra-pipes-angular/scripts/validate-legacy-cd-artifact.test.cjs .infra-pipes-angular/scripts/list-legacy-build-folders.test.cjs
           BUILD_PATH=$(node .infra-pipes-angular/scripts/resolve-legacy-cd-output.cjs angular.json "$PROJECT")
           echo "Usando o outputPath: $BUILD_PATH"
           echo "BUILD_PATH=$BUILD_PATH" >> $GITHUB_ENV
@@ -466,12 +466,13 @@ jobs:
       # Cleanup builds antigas (mantendo 3 Ãºltimas)
       - name: Cleanup old builds
         run: |
+          set -euo pipefail
           folder="${DEPLOY_PATH_PREFIX}"
+          list_path="s3://${S3_BUCKET_NAME}/"
           if [ -n "$folder" ]; then
-            builds=$(aws s3 ls s3://${{ env.S3_BUCKET_NAME }}/$folder/ | awk '/PRE / {gsub("/","",$2); print $2}' | sort)
-          else
-            builds=$(aws s3 ls s3://${{ env.S3_BUCKET_NAME }}/ | awk '/PRE / {gsub("/","",$2); print $2}' | grep -vE '^(blue|green|versions)$' | sort || true)
+            list_path+="$folder/"
           fi
+          builds=$(aws s3 ls "$list_path" | node .infra-pipes-angular/scripts/list-legacy-build-folders.cjs)
           total=$(echo "$builds" | sed '/^$/d' | wc -l)
           if [ $total -gt 3 ]; then
             to_delete=$(echo "$builds" | sed '/^$/d' | head -n $(($total - 3)))
