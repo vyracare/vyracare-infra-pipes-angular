@@ -1,0 +1,52 @@
+name: Publicar ou reverter o shell Native
+run-name: ${{ inputs.operation }} shell Native em ${{ inputs.environment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente do shell'
+        type: choice
+        options: [dev, hml, production]
+        required: true
+      operation:
+        description: 'Operação sobre o índice'
+        type: choice
+        options: [verify, publish, rollback]
+        required: true
+        default: verify
+      expected-index:
+        description: 'SHA-256 esperado do índice ativo'
+        type: string
+        required: true
+      run-id:
+        description: 'ID do build do shell para verificar ou publicar'
+        type: string
+      artifact-id:
+        description: 'ID do artefato versionado do shell'
+        type: string
+      artifact-digest:
+        description: 'SHA-256 do ZIP original do GitHub Actions'
+        type: string
+      rollback-index:
+        description: 'SHA-256 do índice a restaurar'
+        type: string
+
+permissions: {}
+
+jobs:
+  shell:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@677e974731ad4970c5b6f6481cb4eaf723b6ffab
+    with:
+      environment: ${{ inputs.environment }}
+      operation: ${{ inputs.operation }}
+      expected-index: ${{ inputs.expected-index }}
+      run-id: ${{ inputs.run-id }}
+      artifact-id: ${{ inputs.artifact-id }}
+      artifact-digest: ${{ inputs.artifact-digest }}
+      rollback-index: ${{ inputs.rollback-index }}
