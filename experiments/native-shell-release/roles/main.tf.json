@@ -1,0 +1,61 @@
+{
+  "terraform": {
+    "backend": {
+      "s3": {}
+    },
+    "required_version": ">= 1.10.0",
+    "required_providers": {
+      "aws": {
+        "version": "~> 5.0",
+        "source": "hashicorp/aws"
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "us-east-1",
+      "allowed_account_ids": [
+        "510253726006"
+      ]
+    }
+  },
+  "resource": {
+    "aws_iam_role": {
+      "dev": {
+        "name": "vyracare-native-shell-dev",
+        "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-infra-pipes-angular:environment:native-shell-dev\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/main\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@677e974731ad4970c5b6f6481cb4eaf723b6ffab\"}}}]}",
+        "description": "Conditional Native shell deploy and recovery for dev",
+        "max_session_duration": 3600
+      },
+      "hml": {
+        "name": "vyracare-native-shell-hml",
+        "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-infra-pipes-angular:environment:native-shell-hml\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/main\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@677e974731ad4970c5b6f6481cb4eaf723b6ffab\"}}}]}",
+        "description": "Conditional Native shell deploy and recovery for hml",
+        "max_session_duration": 3600
+      },
+      "production": {
+        "name": "vyracare-native-shell-production",
+        "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::510253726006:oidc-provider/token.actions.githubusercontent.com\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:vyracare/vyracare-infra-pipes-angular:environment:native-shell-production\",\"token.actions.githubusercontent.com:ref\":\"refs/heads/main\",\"token.actions.githubusercontent.com:job_workflow_ref\":\"vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@677e974731ad4970c5b6f6481cb4eaf723b6ffab\"}}}]}",
+        "description": "Conditional Native shell deploy and recovery for production",
+        "max_session_duration": 3600
+      }
+    },
+    "aws_iam_role_policy": {
+      "dev": {
+        "name": "native-shell-release",
+        "role": "${aws_iam_role.dev.name}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadShell\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":[\"arn:aws:s3:::vyracare-app-shell-dev/shell-releases/dev/*\",\"arn:aws:s3:::vyracare-app-shell-dev/shell-rollback/dev/*\",\"arn:aws:s3:::vyracare-app-shell-dev/20261215110605/index.html\"]},{\"Sid\":\"CreateImmutableFiles\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":[\"arn:aws:s3:::vyracare-app-shell-dev/shell-releases/dev/*\",\"arn:aws:s3:::vyracare-app-shell-dev/shell-rollback/dev/*\"],\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReplaceOnlyCurrentIndex\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-app-shell-dev/20261215110605/index.html\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"CheckAndRefreshSelectedCloudFront\",\"Effect\":\"Allow\",\"Action\":[\"cloudfront:GetDistribution\",\"cloudfront:CreateInvalidation\"],\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E1LO39H4YR2SCZ\"}]}"
+      },
+      "hml": {
+        "name": "native-shell-release",
+        "role": "${aws_iam_role.hml.name}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadShell\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":[\"arn:aws:s3:::vyracare-app-shell/shell-releases/hml/*\",\"arn:aws:s3:::vyracare-app-shell/shell-rollback/hml/*\",\"arn:aws:s3:::vyracare-app-shell/blue/20261215111038/index.html\"]},{\"Sid\":\"CreateImmutableFiles\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":[\"arn:aws:s3:::vyracare-app-shell/shell-releases/hml/*\",\"arn:aws:s3:::vyracare-app-shell/shell-rollback/hml/*\"],\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReplaceOnlyCurrentIndex\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-app-shell/blue/20261215111038/index.html\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"CheckAndRefreshSelectedCloudFront\",\"Effect\":\"Allow\",\"Action\":[\"cloudfront:GetDistribution\",\"cloudfront:CreateInvalidation\"],\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E21HSV0KJOY9DD\"}]}"
+      },
+      "production": {
+        "name": "native-shell-release",
+        "role": "${aws_iam_role.production.name}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ReadShell\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":[\"arn:aws:s3:::vyracare-app-shell/shell-releases/production/*\",\"arn:aws:s3:::vyracare-app-shell/shell-rollback/production/*\",\"arn:aws:s3:::vyracare-app-shell/green/20261215112057/index.html\"]},{\"Sid\":\"CreateImmutableFiles\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":[\"arn:aws:s3:::vyracare-app-shell/shell-releases/production/*\",\"arn:aws:s3:::vyracare-app-shell/shell-rollback/production/*\"],\"Condition\":{\"StringEquals\":{\"s3:if-none-match\":\"*\"}}},{\"Sid\":\"ReplaceOnlyCurrentIndex\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::vyracare-app-shell/green/20261215112057/index.html\",\"Condition\":{\"Null\":{\"s3:if-match\":\"false\"}}},{\"Sid\":\"CheckAndRefreshSelectedCloudFront\",\"Effect\":\"Allow\",\"Action\":[\"cloudfront:GetDistribution\",\"cloudfront:CreateInvalidation\"],\"Resource\":\"arn:aws:cloudfront::510253726006:distribution/E29SIS85ZY02U8\"}]}"
+      }
+    }
+  }
+}
