@@ -108,7 +108,7 @@ jobs:
             PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
           fi
           echo "Usando projeto: $PROJECT"
-          node --test .infra-pipes-angular/scripts/resolve-legacy-cd-output.test.cjs .infra-pipes-angular/scripts/validate-legacy-cd-artifact.test.cjs .infra-pipes-angular/scripts/list-legacy-build-folders.test.cjs
+          node --test .infra-pipes-angular/scripts/resolve-legacy-cd-output.test.cjs .infra-pipes-angular/scripts/validate-legacy-cd-artifact.test.cjs .infra-pipes-angular/scripts/list-legacy-build-folders.test.cjs .infra-pipes-angular/scripts/angular-cloudfront-origin.test.cjs
           BUILD_PATH=$(node .infra-pipes-angular/scripts/resolve-legacy-cd-output.cjs angular.json "$PROJECT")
           echo "Usando o outputPath: $BUILD_PATH"
           echo "BUILD_PATH=$BUILD_PATH" >> $GITHUB_ENV
@@ -281,28 +281,11 @@ jobs:
             cloudfront_path_prefix="/"
           fi
 
-          cloudfront_id=$(aws cloudfront list-distributions | jq -r \
-            --arg bucket "$bucket_name" \
-            --arg comment "$cloudfront_comment" \
-            --arg path_prefix "$cloudfront_path_prefix" '
-              (
-                [.DistributionList.Items[]?
-                  | select(.Comment == $comment and (.Origins.Items[]?.DomainName | startswith($bucket + ".s3")))
-                ][0].Id
-              ) // (
-                [.DistributionList.Items[]?
-                  | select((.Origins.Items[]?.DomainName | startswith($bucket + ".s3")) and ((.Origins.Items[0].OriginPath // "") | startswith($path_prefix)))
-                ][0].Id
-              ) // empty
-            ' | head -n 1)
-
-          existing_oai_id=$(aws cloudfront list-distributions | jq -r \
-            --arg bucket "$bucket_name" '
-              [.DistributionList.Items[]?
-                | select(.Origins.Items[]?.DomainName | startswith($bucket + ".s3"))
-                | .Origins.Items[0].S3OriginConfig.OriginAccessIdentity
-              ][0] // empty
-            ' | sed 's#origin-access-identity/cloudfront/##')
+          distributions=$(aws cloudfront list-distributions)
+          match=$(printf '%s' "$distributions" | node .infra-pipes-angular/scripts/angular-cloudfront-origin.cjs \
+            detect "$bucket_name" "$cloudfront_comment" "$cloudfront_path_prefix")
+          cloudfront_id=$(jq -r '.distributionId' <<< "$match")
+          existing_oai_id=$(jq -r '.oaiId' <<< "$match")
 
           if [ -n "$cloudfront_id" ] && [ "$cloudfront_id" != "None" ]; then
             echo "CLOUDFRONT_ID=$cloudfront_id" >> $GITHUB_ENV
@@ -435,7 +418,7 @@ jobs:
       - name: Capture current CloudFront origin path
         id: detect
         run: |
-          CURRENT_PATH=$(aws cloudfront get-distribution --id ${{ env.CLOUDFRONT_ID }} | jq -r '.Distribution.Origins.Items[0].OriginPath')
+          CURRENT_PATH=$(aws cloudfront get-distribution-config --id "$CLOUDFRONT_ID" | jq '.DistributionConfig' | node .infra-pipes-angular/scripts/angular-cloudfront-origin.cjs path)
           echo "CURRENT_PATH=$CURRENT_PATH" >> $GITHUB_ENV
           echo "previous-path=$CURRENT_PATH" >> $GITHUB_OUTPUT
 
@@ -491,7 +474,7 @@ jobs:
           DISTRIBUTION_CONFIG=$(aws cloudfront get-distribution-config --id ${{ env.CLOUDFRONT_ID }})
           ETAG=$(echo $DISTRIBUTION_CONFIG | jq -r '.ETag')
           CONFIG=$(echo $DISTRIBUTION_CONFIG | jq '.DistributionConfig')
-          UPDATED_CONFIG=$(echo $CONFIG | jq --arg path "$DEPLOY_PATH" '.Origins.Items[0].OriginPath=$path')
+          UPDATED_CONFIG=$(printf '%s' "$CONFIG" | node .infra-pipes-angular/scripts/angular-cloudfront-origin.cjs set-path "$DEPLOY_PATH")
           aws cloudfront update-distribution --id ${{ env.CLOUDFRONT_ID }} --if-match $ETAG --distribution-config "$UPDATED_CONFIG"
 
       # InvalidaÃ§Ã£o de cache CloudFront
@@ -606,6 +589,6 @@ jobs:
           DISTRIBUTION_CONFIG=$(aws cloudfront get-distribution-config --id ${{ env.CLOUDFRONT_ID }})
           ETAG=$(echo $DISTRIBUTION_CONFIG | jq -r '.ETag')
           CONFIG=$(echo $DISTRIBUTION_CONFIG | jq '.DistributionConfig')
-          UPDATED_CONFIG=$(echo $CONFIG | jq --arg path "${{ steps.detect.outputs.previous-path }}" '.Origins.Items[0].OriginPath=$path')
+          UPDATED_CONFIG=$(printf '%s' "$CONFIG" | node .infra-pipes-angular/scripts/angular-cloudfront-origin.cjs set-path "${{ steps.detect.outputs.previous-path }}")
           aws cloudfront update-distribution --id ${{ env.CLOUDFRONT_ID }} --if-match $ETAG --distribution-config "$UPDATED_CONFIG"
 

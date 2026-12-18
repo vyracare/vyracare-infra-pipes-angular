@@ -27,6 +27,14 @@ jobs:
       S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
       CLOUDFRONT_ID: ${{ secrets.CLOUDFRONT_ID }}
     steps:
+      - name: Checkout rollback tools at the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .infra-pipes-angular
+          persist-credentials: false
+
       - name: Configure AWS CLI
         uses: aws-actions/configure-aws-credentials@v2
         with:
@@ -36,9 +44,11 @@ jobs:
 
       - name: Determine rollback version
         id: determine
+        env:
+          REQUESTED_ROLLBACK_PATH: ${{ inputs.rollback-path }}
         run: |
-          if [ -n "${{ inputs.rollback-path }}" ]; then
-            echo "ROLLBACK_PATH=${{ inputs.rollback-path }}" >> $GITHUB_ENV
+          if [ -n "$REQUESTED_ROLLBACK_PATH" ]; then
+            echo "ROLLBACK_PATH=$REQUESTED_ROLLBACK_PATH" >> "$GITHUB_ENV"
           else
             if [[ "$S3_BUCKET_NAME" == *-dev ]]; then
               SLOT="blue"
@@ -56,7 +66,7 @@ jobs:
           DISTRIBUTION_CONFIG=$(aws cloudfront get-distribution-config --id $CLOUDFRONT_ID)
           ETAG=$(echo $DISTRIBUTION_CONFIG | jq -r '.ETag')
           CONFIG=$(echo $DISTRIBUTION_CONFIG | jq '.DistributionConfig')
-          UPDATED_CONFIG=$(echo $CONFIG | jq --arg path "$ROLLBACK_PATH" '.Origins.Items[0].OriginPath=$path')
+          UPDATED_CONFIG=$(printf '%s' "$CONFIG" | node .infra-pipes-angular/scripts/angular-cloudfront-origin.cjs set-path "$ROLLBACK_PATH")
           aws cloudfront update-distribution --id $CLOUDFRONT_ID --if-match $ETAG --distribution-config "$UPDATED_CONFIG"
 
       - name: Invalidate CloudFront cache
