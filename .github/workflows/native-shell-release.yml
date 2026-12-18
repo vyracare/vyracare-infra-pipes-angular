@@ -1,0 +1,133 @@
+name: Native shell release operation
+
+on:
+  workflow_call:
+    inputs:
+      environment: { required: true, type: string }
+      operation: { required: true, type: string }
+      expected-index: { required: true, type: string }
+      run-id: { required: false, type: string, default: '' }
+      artifact-id: { required: false, type: string, default: '' }
+      artifact-digest: { required: false, type: string, default: '' }
+      rollback-index: { required: false, type: string, default: '' }
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 10
+    outputs:
+      source: ${{ artifact.outputs.source }}
+    steps:
+      - name: Validate requested operation
+        env:
+          TARGET: ${{ inputs.environment }}
+          OPERATION: ${{ inputs.operation }}
+          EXPECTED: ${{ inputs.expected-index }}
+          RUN: ${{ inputs.run-id }}
+          ARTIFACT: ${{ inputs.artifact-id }}
+          DIGEST: ${{ inputs.artifact-digest }}
+          ROLLBACK: ${{ inputs.rollback-index }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^(dev|hml|production)$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          case "$OPERATION" in
+            publish) [[ -n "$RUN" && -z "$ROLLBACK" ]] ;;
+            verify) [[ -z "$ROLLBACK" ]] ;;
+            rollback) [[ "$ROLLBACK" =~ ^[0-9a-f]{64}$ && -z "$RUN" ]] ;;
+            *) exit 1 ;;
+          esac
+          if [[ -n "$RUN" ]]; then
+            [[ "$RUN" =~ ^[0-9]+$ && "$ARTIFACT" =~ ^[0-9]+$ && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          else
+            [[ -z "$ARTIFACT" && -z "$DIGEST" ]]
+          fi
+      - name: Download the pinned shell artifact
+        if: inputs.run-id != ''
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.environment }}
+          RUN: ${{ inputs.run-id }}
+          ARTIFACT: ${{ inputs.artifact-id }}
+          DIGEST: ${{ inputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          source_repo=vyracare/vyracare-app-shell
+          run=$(gh api "repos/$source_repo/actions/runs/$RUN")
+          source=$(jq -er --arg path ".github/workflows/native-$TARGET-shell-build.yml" '
+            select(.conclusion == "success" and .path == $path) | .head_sha | select(test("^[a-f0-9]{40}$"))
+          ' <<< "$run")
+          gh api "repos/$source_repo/actions/runs/$RUN/artifacts" |
+            jq -e --argjson id "$ARTIFACT" --arg hash "sha256:$DIGEST" --arg name "native-$TARGET-versioned-web-$source" '
+              .artifacts[] | select(.id == $id and .name == $name and .expired == false and .digest == $hash)
+            ' >/dev/null
+          zip="$RUNNER_TEMP/verified-shell.zip"
+          gh api "repos/$source_repo/actions/artifacts/$ARTIFACT/zip" > "$zip"
+          echo "$DIGEST  $zip" | sha256sum --check
+          python3 -m zipfile -e "$zip" "$RUNNER_TEMP/verified-shell"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+      - name: Prepare the exact verified bytes
+        if: inputs.run-id != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verified-native-shell
+          path: ${{ runner.temp }}/verified-shell
+          if-no-files-found: error
+          retention-days: 2
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: native-shell-${{ inputs.environment }}
+    concurrency:
+      group: native-shell-release-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '24.15.0'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: inputs.run-id != ''
+        with:
+          name: verified-native-shell
+          path: ${{ runner.temp }}/verified-shell
+      - uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: arn:aws:iam::510253726006:role/vyracare-native-shell-${{ inputs.environment }}
+          role-session-name: shell-${{ inputs.operation }}-${{ github.run_id }}
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Verify, publish or restore the shell
+        env:
+          TARGET: ${{ inputs.environment }}
+          OPERATION: ${{ inputs.operation }}
+          EXPECTED: ${{ inputs.expected-index }}
+          SOURCE: ${{ needs.verify.outputs.source }}
+          ROLLBACK: ${{ inputs.rollback-index }}
+        run: |
+          set -euo pipefail
+          args=("$OPERATION" "$TARGET" "$EXPECTED")
+          if [[ -n "$SOURCE" ]]; then args+=("$RUNNER_TEMP/verified-shell" "$SOURCE"); fi
+          if [[ -n "$ROLLBACK" ]]; then args+=("$ROLLBACK"); fi
+          node scripts/native-shell-release.cjs "${args[@]}" | tee "$RUNNER_TEMP/shell-operation.json"
+          {
+            echo '### Native shell release result'
+            echo '```json'
+            cat "$RUNNER_TEMP/shell-operation.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
