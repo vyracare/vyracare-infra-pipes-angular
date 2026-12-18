@@ -67,7 +67,7 @@ function services() {
     },
     invalidate: async () => 'example-invalidation'
   };
-  const fetch = async (target, key) => objects.get(key);
+  const fetch = async (target, key) => objects.get(key === 'index.html' ? target.indexKey : key);
   const confirm = async (target, expected) => assert.equal(sum(objects.get(target.indexKey).bytes), expected);
   return { AWS, objects, changes, fetch, confirm };
 }

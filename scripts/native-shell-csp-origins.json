@@ -1,0 +1,92 @@
+{
+  "dev": {
+    "host": "dnhcnj7sdnfel.cloudfront.net",
+    "distribution": "E1LO39H4YR2SCZ",
+    "native": [
+      "https://d1kcvdw68tlji9.cloudfront.net",
+      "https://d1lpmzrhig7ps0.cloudfront.net",
+      "https://d2710smrq75ddz.cloudfront.net",
+      "https://d2pa8v44197z59.cloudfront.net",
+      "https://ditp5s2gar1bq.cloudfront.net"
+    ],
+    "legacy": [
+      "https://d1qmra1m75dpb9.cloudfront.net",
+      "https://d2injcyipyvtvj.cloudfront.net",
+      "https://d2k3jf7r93hruy.cloudfront.net",
+      "https://d3o6c5c7jpe5f0.cloudfront.net",
+      "https://dof426tafo2g9.cloudfront.net"
+    ],
+    "api": [
+      "https://028k6c7rpb.execute-api.us-east-1.amazonaws.com",
+      "https://4zy9cew6lf.execute-api.us-east-1.amazonaws.com",
+      "https://axswteu0u1.execute-api.us-east-1.amazonaws.com",
+      "https://b7bbqimau6.execute-api.us-east-1.amazonaws.com",
+      "https://eri1s9zq97.execute-api.us-east-1.amazonaws.com",
+      "https://mspd7uj8ne.execute-api.us-east-1.amazonaws.com"
+    ],
+    "hashes": [
+      "LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM=",
+      "NxFByHVehWCRp13zII+PkyEbL0FVXOumU3tgjZaLf9U="
+    ]
+  },
+  "hml": {
+    "host": "d2ukbrzje889m2.cloudfront.net",
+    "distribution": "E21HSV0KJOY9DD",
+    "native": [
+      "https://d15yqd5pbrwdud.cloudfront.net",
+      "https://d1iy4ytzngbghf.cloudfront.net",
+      "https://d2bd6w4o0b92ro.cloudfront.net",
+      "https://d2o78hztoi8xc.cloudfront.net",
+      "https://d2r7wwi7l31m8c.cloudfront.net"
+    ],
+    "legacy": [
+      "https://d2d4tgin9gsc7m.cloudfront.net",
+      "https://d35rxv8ljd0ck6.cloudfront.net",
+      "https://d35wbckhaythdp.cloudfront.net",
+      "https://d3nh52q3cqgnr4.cloudfront.net",
+      "https://dfbztyfkhd77y.cloudfront.net"
+    ],
+    "api": [
+      "https://1vd2y2p3ni.execute-api.us-east-1.amazonaws.com",
+      "https://3f4mxyjcub.execute-api.us-east-1.amazonaws.com",
+      "https://dvlrcs8lg0.execute-api.us-east-1.amazonaws.com",
+      "https://jkvfvgsw4l.execute-api.us-east-1.amazonaws.com",
+      "https://lsh2vmjq8k.execute-api.us-east-1.amazonaws.com",
+      "https://u93rhr9p30.execute-api.us-east-1.amazonaws.com"
+    ],
+    "hashes": [
+      "LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM=",
+      "NxFByHVehWCRp13zII+PkyEbL0FVXOumU3tgjZaLf9U="
+    ]
+  },
+  "production": {
+    "host": "d13ugmrrfi5a31.cloudfront.net",
+    "distribution": "E29SIS85ZY02U8",
+    "native": [
+      "https://d1e1d7c97pcu7b.cloudfront.net",
+      "https://d3n9hgo8cj0zs0.cloudfront.net",
+      "https://d3rrv346gf00mj.cloudfront.net",
+      "https://d3sds5ygadkhv7.cloudfront.net",
+      "https://d4k830p3xjyw0.cloudfront.net"
+    ],
+    "legacy": [
+      "https://d13ueuillnqp0s.cloudfront.net",
+      "https://d2r6ze9ogurvf9.cloudfront.net",
+      "https://d358sdfw6lk7th.cloudfront.net",
+      "https://d3dtvolcohpeqn.cloudfront.net",
+      "https://d3ko4u9he32ku6.cloudfront.net"
+    ],
+    "api": [
+      "https://4uh1kerr9a.execute-api.us-east-1.amazonaws.com",
+      "https://bj6riwfeni.execute-api.us-east-1.amazonaws.com",
+      "https://clsyv1me94.execute-api.us-east-1.amazonaws.com",
+      "https://e60pd8ki1b.execute-api.us-east-1.amazonaws.com",
+      "https://kq720t2ryg.execute-api.us-east-1.amazonaws.com",
+      "https://ya4lnham1d.execute-api.us-east-1.amazonaws.com"
+    ],
+    "hashes": [
+      "LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM=",
+      "NxFByHVehWCRp13zII+PkyEbL0FVXOumU3tgjZaLf9U="
+    ]
+  }
+}
