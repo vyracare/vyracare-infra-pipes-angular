@@ -8,6 +8,8 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { setTimeout: delay } = require('node:timers/promises');
 
+const { assertIndexScripts } = require('./native-shell-csp.cjs');
+
 const awsCommand = promisify(execFile);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const sha256 = /^[a-f0-9]{64}$/;
@@ -173,7 +175,7 @@ async function fetchAsset(target, key) {
   const response = await fetch('https://' + target.host + '/' + key, { signal: AbortSignal.timeout(15_000) });
   if (response.status !== 200) throw new Error('CloudFront did not serve ' + key + ': ' + response.status);
   return { bytes: Buffer.from(await response.arrayBuffer()),
-    mime: response.headers.get('content-type')?.split(';')[0], cache: response.headers.get('cache-control') ?? '' };
+    mime: response.headers.get('content-type')?.split(';')[0], cache: response.headers.get('cache-control') ?? '', csp: response.headers.get('content-security-policy') };
 }
 
 async function checkImmutable(candidate, target, fetchFromCloudFront) {
@@ -226,13 +228,16 @@ async function releaseShell(options, aws, get = fetchAsset, confirm = confirmPub
   if (activeSha !== expected && activeSha !== nextSha) throw new Error('Active index changed since this operation was planned');
   const backupKey = target.backupPath + expected + '/index.html';
   let next;
+  const currentCsp = (await get(target, 'index.html')).csp;
   if (operation === 'publish') {
+    assertIndexScripts(candidate.index.bytes, currentCsp);
     for (const file of candidate.files) await putImmutable(aws, target, file);
     await checkImmutable(candidate, target, get);
     next = candidate.index.bytes;
   } else {
     next = (await aws.get(target, target.backupPath + nextSha + '/index.html')).bytes;
     if (digest(next) !== nextSha) throw new Error('Rollback index does not match the requested digest');
+    assertIndexScripts(next, currentCsp);
     for (const key of indexResources(next, target)) {
       if ((await get(target, key)).mime !== contentTypes[path.extname(key)]) {
         throw new Error('Rollback entry asset is unavailable: ' + key);

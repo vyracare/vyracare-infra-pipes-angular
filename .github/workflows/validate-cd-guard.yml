@@ -8,6 +8,7 @@ on:
       - 'scripts/*legacy-cd*'
       - 'scripts/cd-workflow-order.test.cjs'
       - 'scripts/native-shell-release*.cjs'
+      - 'scripts/native-shell-csp*'
       - '.github/workflows/native-shell-*.yml'
   push:
     branches: [main, 'feat/guard-native-cd']
@@ -17,6 +18,7 @@ on:
       - 'scripts/*legacy-cd*'
       - 'scripts/cd-workflow-order.test.cjs'
       - 'scripts/native-shell-release*.cjs'
+      - 'scripts/native-shell-csp*'
       - '.github/workflows/native-shell-*.yml'
 
 permissions:
@@ -30,4 +32,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.15.0
-      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs scripts/cd-workflow-order.test.cjs scripts/native-shell-release.test.cjs
+      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs scripts/cd-workflow-order.test.cjs scripts/native-shell-release.test.cjs scripts/native-shell-csp.test.cjs
