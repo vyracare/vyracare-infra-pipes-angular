@@ -21,7 +21,7 @@ jobs:
       actions: read
     timeout-minutes: 10
     outputs:
-      source: ${{ artifact.outputs.source }}
+      source: ${{ steps.artifact.outputs.source }}
     steps:
       - name: Validate requested operation
         env:
