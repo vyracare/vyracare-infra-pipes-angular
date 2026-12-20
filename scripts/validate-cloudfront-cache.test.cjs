@@ -1,13 +1,21 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {matches, validate} = require('./validate-cloudfront-cache.cjs');
+const {DISABLED, VERSIONED_RELEASES, matches, validate} = require('./validate-cloudfront-cache.cjs');
 const disabled = '4135ea2d-6df8-44a3-9df3-4b5a84be39ad';
 const behavior = (policy = disabled, origin = 'pilot') => ({CachePolicyId: policy, TargetOriginId: origin});
 const plan = {environment: 'dev', files: [{key: 'releases/dev/abc/native/remoteEntry.json', cacheControl: 'no-cache'}]};
 const config = () => ({Origins: {Items: [{Id: 'pilot', OriginPath: ''}]}, DefaultCacheBehavior: behavior(), CacheBehaviors: {Items: [{PathPattern: '/releases/*', ...behavior()}]}});
 
 test('checks release and pointer with caching disabled', () => assert.equal(validate(config(), plan, 'pilot').checkedReleaseFiles, 1));
+test('allows only the designated versioned-release cache policy for release objects', () => {
+  const value = config();
+  value.CacheBehaviors.Items[0].PathPattern = '/releases/dev/*';
+  value.CacheBehaviors.Items[0].CachePolicyId = VERSIONED_RELEASES;
+  assert.equal(validate(value, plan, 'pilot').versionedReleaseCachePolicyId, VERSIONED_RELEASES);
+  value.CacheBehaviors.Items[0].PathPattern = '/pointers/*';
+  assert.throws(() => validate(value, plan, 'pilot'));
+});
 test('handles optional slash and wildcard matching', () => {
   assert.ok(matches('releases/*', 'releases/dev/a'));
   assert.ok(matches('/pointers/?ev/*', 'pointers/dev/current.json'));

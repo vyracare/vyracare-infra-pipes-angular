@@ -3,8 +3,10 @@
 // Read-only preflight for disposable dev delivery trials. No credentials are logged.
 const cp = require('node:child_process');
 const {planVersionedRelease} = require('../../scripts/plan-versioned-release.cjs');
-const {validate} = require('../../scripts/validate-cloudfront-cache.cjs');
+const {DISABLED, VERSIONED_RELEASES, validate} = require('../../scripts/validate-cloudfront-cache.cjs');
 const {auditLifecycle} = require('../native-delivery-isolated/audit-lifecycle.cjs');
+const VERSIONED_RELEASE_PATTERN = '/releases/dev/*';
+const VERSIONED_CACHE_FUNCTION = 'arn:aws:cloudfront::510253726006:function/vyracare-native-versioned-cache-v1';
 
 function checkLifecycle(bucket, execute = cp.execFileSync) {
   if (!/^vyracare-nf-dev-pilot-[a-f0-9]{12}$/.test(bucket || '')) throw Error('Expected isolated dev pilot');
@@ -31,10 +33,31 @@ function checkDistribution(distribution, bucket, plan) {
     throw Error('Distribution origin does not match the isolated pilot bucket');
   }
   if ((config.CustomErrorResponses?.Items || []).length) throw Error('Unexpected custom error responses');
-  for (const behavior of [config.DefaultCacheBehavior, ...(config.CacheBehaviors?.Items || [])]) {
-    if ((behavior?.FunctionAssociations?.Items || []).length || (behavior?.LambdaFunctionAssociations?.Items || []).length) {
-      throw Error('Unexpected edge functions');
+  const behaviors = [config.DefaultCacheBehavior, ...(config.CacheBehaviors?.Items || [])];
+  const releaseBehaviors = behaviors.filter(behavior => behavior?.PathPattern === VERSIONED_RELEASE_PATTERN);
+  const cachedBehaviors = behaviors.filter(behavior => behavior?.CachePolicyId === VERSIONED_RELEASES);
+  const attachedFunctions = [];
+  for (const behavior of behaviors) {
+    if ((behavior?.LambdaFunctionAssociations?.Items || []).length) throw Error('Unexpected Lambda@Edge association');
+    for (const association of behavior?.FunctionAssociations?.Items || []) {
+      attachedFunctions.push({behavior, association});
     }
+  }
+  if (releaseBehaviors.length > 1 || cachedBehaviors.some(behavior => behavior.PathPattern !== VERSIONED_RELEASE_PATTERN)) {
+    throw Error('Versioned cache policy must be limited to the exact release path');
+  }
+  const releaseBehavior = releaseBehaviors[0];
+  if (releaseBehavior?.CachePolicyId === VERSIONED_RELEASES) {
+    const associations = releaseBehavior.FunctionAssociations?.Items || [];
+    if (associations.length !== 1 || associations[0].EventType !== 'viewer-response' || associations[0].FunctionARN !== VERSIONED_CACHE_FUNCTION ||
+        attachedFunctions.length !== 1 || attachedFunctions[0].behavior !== releaseBehavior) {
+      throw Error('Versioned releases require only the approved viewer-response cache function');
+    }
+  } else if (cachedBehaviors.length || attachedFunctions.length) {
+    throw Error('Edge cache function and policy must be attached together to versioned releases');
+  }
+  if (config.DefaultCacheBehavior.CachePolicyId !== DISABLED) {
+    throw Error('Pointer and non-release requests must use the disabled cache policy');
   }
   validate(config, plan, 'native-root');
   return `https://${distribution.DomainName}`;

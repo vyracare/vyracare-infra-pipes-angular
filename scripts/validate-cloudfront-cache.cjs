@@ -4,6 +4,7 @@
 // It does not query AWS, inspect edge functions, or perform a deployment.
 const fs = require('node:fs');
 const DISABLED = '4135ea2d-6df8-44a3-9df3-4b5a84be39ad';
+const VERSIONED_RELEASES = 'f222a223-0efe-42e1-a0f1-96b9eb4c177b';
 
 function matches(pattern, key) {
   if (typeof pattern !== 'string' || !pattern) throw Error('Invalid path pattern');
@@ -35,11 +36,19 @@ function validate(config, plan, expectedOrigin) {
   if (!Array.isArray(behaviors)) throw Error('Invalid cache behaviors');
   for (const key of keys) {
     const behavior = behaviors.find(item => matches(item.PathPattern, key)) || config.DefaultCacheBehavior;
-    if (behavior.TargetOriginId !== expectedOrigin || behavior.CachePolicyId !== DISABLED) {
+    const isRelease = key.startsWith(prefix);
+    const allowedPolicies = isRelease ? [DISABLED, VERSIONED_RELEASES] : [DISABLED];
+    if (behavior.TargetOriginId !== expectedOrigin || !allowedPolicies.includes(behavior.CachePolicyId)) {
       throw Error(`Unexpected origin or cache policy for ${key}`);
     }
   }
-  return {environment: plan.environment, checkedReleaseFiles: keys.length - 1, pointer: keys.at(-1), cachePolicyId: DISABLED};
+  return {
+    environment: plan.environment,
+    checkedReleaseFiles: keys.length - 1,
+    pointer: keys.at(-1),
+    disabledCachePolicyId: DISABLED,
+    versionedReleaseCachePolicyId: VERSIONED_RELEASES,
+  };
 }
 
 if (require.main === module) {
@@ -49,4 +58,4 @@ if (require.main === module) {
     console.log(JSON.stringify(validate(JSON.parse(fs.readFileSync(configFile, 'utf8')), JSON.parse(fs.readFileSync(planFile, 'utf8')), origin)));
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = {matches, validate};
+module.exports = {DISABLED, VERSIONED_RELEASES, matches, validate};
