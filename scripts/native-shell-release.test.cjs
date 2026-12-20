@@ -11,21 +11,27 @@ const { checkDistribution, deploymentTarget, releaseShell, verifyArtifact } = re
 const sum = bytes => createHash('sha256').update(bytes).digest('hex');
 const source = 'a'.repeat(40);
 const packageId = 'b'.repeat(64);
-const dev = deploymentTarget('dev');
+const originPaths = {
+  dev: '/20261220192010',
+  hml: '/blue/20261220065111',
+  production: '/green/20261220103619'
+};
+const devTarget = deploymentTarget('dev');
+const dev = checkDistribution(distribution(devTarget), devTarget);
 const prefix = dev.releasePath + source + '/' + packageId + '/';
 const old = Buffer.from('<script src="main.123abc.js" type="module"></script>');
 const next = Buffer.from('<script src="/' + prefix + 'main-HASH1234.js" type="module"></script>');
 const prior = sum(old);
 const updated = sum(next);
 
-function distribution(target = dev) {
+function distribution(target = devTarget, originPath = target.originPath ?? originPaths[target.environment]) {
   const DomainName = target.bucket + '.s3.us-east-1.amazonaws.com';
   return { Distribution: { DomainName: target.host, Status: 'Deployed', DistributionConfig: {
     DefaultRootObject: 'index.html',
     DefaultCacheBehavior: { TargetOriginId: 'root' },
     Origins: { Items: [
       { Id: 'assets', DomainName, OriginPath: '' },
-      { Id: 'root', DomainName, OriginPath: target.originPath }
+      { Id: 'root', DomainName, OriginPath: originPath }
     ] },
     CacheBehaviors: { Items: [{ PathPattern: '/' + target.releasePath + '*', TargetOriginId: 'assets' }] }
   } } };
@@ -47,12 +53,13 @@ function artifact(t) {
   return { directory, root, plan };
 }
 
-function services() {
+function services(originPath = originPaths.dev) {
   const changes = [];
-  const objects = new Map([[dev.indexKey, { bytes: old, etag: '"' + '1'.repeat(32) + '"', mime: 'text/html' }],
+  const liveTarget = checkDistribution(distribution(devTarget, originPath), devTarget);
+  const objects = new Map([[liveTarget.indexKey, { bytes: old, etag: '"' + '1'.repeat(32) + '"', mime: 'text/html' }],
     ['main.123abc.js', { bytes: Buffer.from('export {};'), mime: 'text/javascript' }]]);
   const AWS = {
-    distribution: async () => distribution(),
+    distribution: async target => distribution(target, originPath),
     get: async (target, key) => {
       if (!objects.has(key)) throw new Error('Object not found: ' + key);
       return objects.get(key);
@@ -93,12 +100,37 @@ test('rejects unlisted files and a release with a missing shared dependency', t 
 });
 
 test('rejects a shifted default origin and a cross-environment release behavior', () => {
-  const wrong = distribution();
+  const wrong = distribution(devTarget);
   wrong.Distribution.DistributionConfig.Origins.Items[1].OriginPath = '/different';
   assert.throws(() => checkDistribution(wrong, dev), /Unexpected default/);
   const hml = deploymentTarget('hml');
   assert.throws(() => checkDistribution(distribution(hml), deploymentTarget('production')), /Unexpected default/);
   assert.throws(() => deploymentTarget('constructor'), /Unknown/);
+});
+
+test('derives the root index key from each environment current origin path', () => {
+  for (const environment of ['dev', 'hml', 'production']) {
+    const requested = deploymentTarget(environment);
+    const resolved = checkDistribution(distribution(requested), requested);
+    assert.equal(resolved.originPath, originPaths[environment]);
+    assert.equal(resolved.indexKey, originPaths[environment].slice(1) + '/index.html');
+  }
+});
+
+test('reads and verifies the index key returned by the live distribution', async () => {
+  const livePath = '/20261220192111';
+  const liveIndexKey = livePath.slice(1) + '/index.html';
+  const { AWS, objects, changes, fetch, confirm } = services(livePath);
+  await releaseShell({ target: devTarget, operation: 'verify', expected: prior }, AWS, fetch, confirm);
+  assert.ok(objects.has(liveIndexKey));
+  assert.deepEqual(changes, []);
+});
+
+test('rejects origin paths that do not match the requested environment shape', () => {
+  const hml = deploymentTarget('hml');
+  assert.throws(() => checkDistribution(distribution(hml, '/20261220192010'), hml), /Unexpected default/);
+  const production = deploymentTarget('production');
+  assert.throws(() => checkDistribution(distribution(production, '/green/latest'), production), /Unexpected default/);
 });
 
 test('publishes with a backup and supports both idempotent retry and rollback', async t => {

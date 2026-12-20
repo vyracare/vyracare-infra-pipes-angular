@@ -23,22 +23,22 @@ const immutable = 'public,max-age=31536000,immutable';
 const targets = {
   dev: {
     bucket: 'vyracare-app-shell-dev', host: 'dnhcnj7sdnfel.cloudfront.net',
-    distribution: 'E1LO39H4YR2SCZ', originPath: '/20261215110605'
+    distribution: 'E1LO39H4YR2SCZ', originPathPattern: /^\/\d{14}$/
   },
   hml: {
     bucket: 'vyracare-app-shell', host: 'd2ukbrzje889m2.cloudfront.net',
-    distribution: 'E21HSV0KJOY9DD', originPath: '/blue/20261215111038'
+    distribution: 'E21HSV0KJOY9DD', originPathPattern: /^\/blue\/\d{14}$/
   },
   production: {
     bucket: 'vyracare-app-shell', host: 'd13ugmrrfi5a31.cloudfront.net',
-    distribution: 'E29SIS85ZY02U8', originPath: '/green/20261215112057'
+    distribution: 'E29SIS85ZY02U8', originPathPattern: /^\/green\/\d{14}$/
   }
 };
 
 function deploymentTarget(environment) {
   if (!Object.hasOwn(targets, environment)) throw new Error('Unknown shell environment');
   const target = targets[environment];
-  return { ...target, environment, indexKey: target.originPath.slice(1) + '/index.html',
+  return { ...target, environment,
     releasePath: 'shell-releases/' + environment + '/', backupPath: 'shell-rollback/' + environment + '/' };
 }
 
@@ -126,12 +126,16 @@ function checkDistribution(result, target) {
   const versioned = behaviors.find(behavior => behavior.PathPattern === '/' + target.releasePath + '*');
   const assets = origins.find(origin => origin.Id === versioned?.TargetOriginId);
   const domain = target.bucket + '.s3.us-east-1.amazonaws.com';
+  const originPath = root?.OriginPath;
+  const expectedOriginPath = targets[target.environment]?.originPathPattern;
   if (distribution?.DomainName !== target.host || distribution?.Status !== 'Deployed' ||
-      !root || root.DomainName !== domain || root.OriginPath !== target.originPath ||
+      !root || root.DomainName !== domain || typeof originPath !== 'string' || !expectedOriginPath?.test(originPath) ||
+      (target.originPath && target.originPath !== originPath) ||
       !assets || assets.Id === root.Id || assets.DomainName !== domain || assets.OriginPath !== '' ||
       config.DefaultRootObject !== 'index.html') {
     throw new Error('Unexpected default or immutable CloudFront origin for ' + target.environment);
   }
+  return { ...target, originPath, indexKey: originPath.slice(1) + '/index.html' };
 }
 
 function awsClient(workDirectory) {
@@ -207,10 +211,11 @@ async function confirmPublicIndex(target, expected, get = fetchAsset, attempts =
 }
 
 async function releaseShell(options, aws, get = fetchAsset, confirm = confirmPublicIndex) {
-  const { target, operation, candidate, expected, rollback } = options;
+  let { target } = options;
+  const { operation, candidate, expected, rollback } = options;
   if (!sha256.test(expected ?? '')) throw new Error('Specify the expected SHA-256 of the active index');
   if (!['verify', 'publish', 'rollback'].includes(operation)) throw new Error('Unknown shell release operation');
-  checkDistribution(await aws.distribution(target), target);
+  target = checkDistribution(await aws.distribution(target), target);
   const active = await aws.get(target, target.indexKey);
   const activeSha = digest(active.bytes);
   if (operation === 'verify') {
