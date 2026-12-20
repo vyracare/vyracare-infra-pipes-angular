@@ -4,6 +4,11 @@ const fs=require('node:fs');const path=require('node:path');const os=require('no
 const {planVersionedRelease}=require('../../scripts/plan-versioned-release.cjs');
 const {isPilotBucket}=require('./pilot-target.cjs');
 const validEtag=value=>/^(?:[a-f0-9]{32}(?:-[0-9]+)?|"[a-f0-9]{32}(?:-[0-9]+)?")$/i.test(value||'');
+function isVersionedCacheControl(value){
+ const directives=String(value||'').split(',').map(item=>item.trim().toLowerCase());
+ const maxAge=directives.find(item=>/^max-age=\d+$/.test(item));
+ return directives.includes('public')&&directives.includes('immutable')&&Boolean(maxAge)&&Number(maxAge.slice('max-age='.length))>0;
+}
 async function verifyRemote(root,plan,fetcher){
  const provenanceBytes=fs.readFileSync(path.join(root,'artifact-provenance.json'));
  if(crypto.createHash('sha256').update(provenanceBytes).digest('hex')!==plan.artifactDigest)throw Error('Provenance hash mismatch');
@@ -14,7 +19,7 @@ async function verifyRemote(root,plan,fetcher){
   if(!response.ok)throw Error(`Remote object unavailable: ${file.key} (${response.status})`);
   const actualType=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
   if(actualType!==file.contentType.split(';')[0].trim().toLowerCase())throw Error(`MIME mismatch: ${file.key}`);
-  if(!(response.headers.get('cache-control')||'').toLowerCase().includes('no-cache') || response.headers.get('access-control-allow-origin')!=='*')throw Error(`Headers invalid: ${file.key}`);
+  if(!isVersionedCacheControl(response.headers.get('cache-control')) || response.headers.get('access-control-allow-origin')!=='*')throw Error(`Versioned cache or CORS headers invalid: ${file.key}`);
   const expected=relative==='artifact-provenance.json'?plan.artifactDigest:hashes[relative];
   const actual=crypto.createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
   if(!expected || actual!==expected)throw Error(`Hash mismatch: ${file.key}`);
@@ -39,4 +44,4 @@ function awsStore(environment='dev'){
  try{fs.writeFileSync(file,body);const args=['s3api','put-object','--bucket',bucket,'--key',key,'--body',file,'--content-type','application/json','--cache-control','no-cache',...(ifMatch?['--if-match',ifMatch]:['--if-none-match',ifNoneMatch])];cp.execFileSync(process.platform==='win32'?'aws.exe':'aws',args,{stdio:'pipe'});}finally{fs.rmSync(dir,{recursive:true,force:true})}
  }};}
 if(require.main===module){const [root,commit,environment,origin,bucket,expected]=process.argv.slice(2);promote({root,commit,environment,origin,bucket,expected,store:awsStore(environment)}).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error('Pilot promotion failed:',e.message);process.exitCode=1})}
-module.exports={promote,verifyRemote,awsStore};
+module.exports={promote,verifyRemote,awsStore,isVersionedCacheControl};
