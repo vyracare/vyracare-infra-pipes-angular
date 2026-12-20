@@ -1,6 +1,7 @@
 name: Validar protecao do CD Angular
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/cd-angular.yml'
@@ -8,6 +9,7 @@ on:
       - 'scripts/*legacy-cd*'
       - 'scripts/cd-workflow-order.test.cjs'
       - 'scripts/native-shell-release*.cjs'
+      - 'scripts/native-shell-dispatch.test.cjs'
       - 'scripts/native-shell-csp*'
       - 'scripts/native-remote-cache*'
       - '.github/workflows/native-shell-*.yml'
@@ -19,6 +21,7 @@ on:
       - 'scripts/*legacy-cd*'
       - 'scripts/cd-workflow-order.test.cjs'
       - 'scripts/native-shell-release*.cjs'
+      - 'scripts/native-shell-dispatch.test.cjs'
       - 'scripts/native-shell-csp*'
       - 'scripts/native-remote-cache*'
       - '.github/workflows/native-shell-*.yml'
@@ -34,4 +37,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.15.0
-      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs scripts/cd-workflow-order.test.cjs scripts/native-shell-release.test.cjs scripts/native-shell-csp.test.cjs scripts/native-remote-cache.test.cjs
+      - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs scripts/cd-workflow-order.test.cjs scripts/native-shell-release.test.cjs scripts/native-shell-dispatch.test.cjs scripts/native-shell-csp.test.cjs scripts/native-remote-cache.test.cjs
