@@ -75,7 +75,7 @@ jobs:
           fi
 
       - name: Configure AWS credentials (Access Keys)
-        if: ${{ env.CODEARTIFACT_DOMAIN != '' && env.AWS_ACCESS_KEY_ID != '' && env.AWS_SECRET_ACCESS_KEY != '' }}
+        if: ${{ env.CODEARTIFACT_DOMAIN != '' && env.AWS_ROLE_ARN == '' && env.AWS_ACCESS_KEY_ID != '' && env.AWS_SECRET_ACCESS_KEY != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
@@ -83,7 +83,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Configure AWS credentials (OIDC Role)
-        if: ${{ env.CODEARTIFACT_DOMAIN != '' && (env.AWS_ACCESS_KEY_ID == '' || env.AWS_SECRET_ACCESS_KEY == '') && env.AWS_ROLE_ARN != '' }}
+        if: ${{ env.CODEARTIFACT_DOMAIN != '' && env.AWS_ROLE_ARN != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
@@ -265,7 +265,7 @@ jobs:
           fi
 
       - name: Configure AWS credentials (Access Keys)
-        if: ${{ env.CODEARTIFACT_DOMAIN != '' && env.AWS_ACCESS_KEY_ID != '' && env.AWS_SECRET_ACCESS_KEY != '' }}
+        if: ${{ env.CODEARTIFACT_DOMAIN != '' && env.AWS_ROLE_ARN == '' && env.AWS_ACCESS_KEY_ID != '' && env.AWS_SECRET_ACCESS_KEY != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
@@ -273,7 +273,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Configure AWS credentials (OIDC Role)
-        if: ${{ env.CODEARTIFACT_DOMAIN != '' && (env.AWS_ACCESS_KEY_ID == '' || env.AWS_SECRET_ACCESS_KEY == '') && env.AWS_ROLE_ARN != '' }}
+        if: ${{ env.CODEARTIFACT_DOMAIN != '' && env.AWS_ROLE_ARN != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
