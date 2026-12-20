@@ -1,6 +1,7 @@
 name: Validar protecao do CD Angular
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/cd-angular.yml'
