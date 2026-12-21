@@ -12,9 +12,12 @@ provider "aws" {
 }
 
 locals {
-  account_id     = "510253726006"
-  role_name      = "vyracare-app-shell-ci-codeartifact-read"
-  github_subject = "repo:vyracare/vyracare-app-shell:ref:refs/heads/native-five-route-loader-20261220"
+  account_id = "510253726006"
+  role_name  = "vyracare-app-shell-ci-codeartifact-read"
+  github_subjects = [
+    "repo:vyracare/vyracare-app-shell:ref:refs/heads/native-five-route-loader-20261220",
+    "repo:vyracare/vyracare-app-shell:ref:refs/heads/release/v*"
+  ]
 }
 
 resource "aws_iam_role" "shell_ci_codeartifact_read" {
@@ -25,7 +28,7 @@ resource "aws_iam_role" "shell_ci_codeartifact_read" {
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Sid    = "GitHubActionsTrustedBranchOnly"
+      Sid    = "GitHubActionsTrustedBranchesOnly"
       Effect = "Allow"
       Principal = {
         Federated = "arn:aws:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
@@ -34,7 +37,9 @@ resource "aws_iam_role" "shell_ci_codeartifact_read" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = local.github_subject
+        }
+        StringLike = {
+          "token.actions.githubusercontent.com:sub" = local.github_subjects
         }
       }
     }]
