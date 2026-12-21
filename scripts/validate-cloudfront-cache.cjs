@@ -4,6 +4,7 @@
 // It does not query AWS, inspect edge functions, or perform a deployment.
 const fs = require('node:fs');
 const DISABLED = '4135ea2d-6df8-44a3-9df3-4b5a84be39ad';
+const VERSIONED_RELEASE_CACHE_POLICY_ID = 'f222a223-0efe-42e1-a0f1-96b9eb4c177b';
 
 function matches(pattern, key) {
   if (typeof pattern !== 'string' || !pattern) throw Error('Invalid path pattern');
@@ -35,7 +36,12 @@ function validate(config, plan, expectedOrigin) {
   if (!Array.isArray(behaviors)) throw Error('Invalid cache behaviors');
   for (const key of keys) {
     const behavior = behaviors.find(item => matches(item.PathPattern, key)) || config.DefaultCacheBehavior;
-    if (behavior.TargetOriginId !== expectedOrigin || behavior.CachePolicyId !== DISABLED) {
+    const isRelease = key.startsWith(prefix);
+    const hasApprovedVersionedCache = isRelease &&
+      behavior.PathPattern === `/releases/${plan.environment}/*` &&
+      behavior.CachePolicyId === VERSIONED_RELEASE_CACHE_POLICY_ID;
+    if (behavior.TargetOriginId !== expectedOrigin ||
+        (behavior.CachePolicyId !== DISABLED && !hasApprovedVersionedCache)) {
       throw Error(`Unexpected origin or cache policy for ${key}`);
     }
   }
