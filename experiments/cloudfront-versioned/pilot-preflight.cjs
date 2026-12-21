@@ -42,7 +42,7 @@ function isApprovedReleaseCacheBehavior(behavior, environment) {
 function checkDistribution(distribution, bucket, plan) {
   if (!isDeliveryPilot(bucket, plan?.environment)) throw Error('Expected isolated pilot for the release environment');
   if (distribution?.Status !== 'Deployed' || distribution?.DistributionConfig?.Enabled !== true ||
-      !/^[a-z0-9]+\\.cloudfront\\.net$/.test(distribution.DomainName || '')) throw Error('Distribution is not deployed');
+      !/^[a-z0-9]+\.cloudfront\.net$/.test(distribution.DomainName || '')) throw Error('Distribution is not deployed');
   const config = distribution.DistributionConfig;
   const origins = (config.Origins?.Items || []).filter(item => item.Id === 'native-root');
   if (origins.length !== 1 || origins[0].DomainName !== `${bucket}.s3.us-east-1.amazonaws.com` || !origins[0].OriginAccessControlId) {
