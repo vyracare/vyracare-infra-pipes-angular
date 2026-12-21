@@ -17,3 +17,24 @@ test('promotes separate pointer paths for every pilot environment',async t=>{for
 test('adapter prevents cross-environment pointer writes',async()=>{const {awsStore}=require('./promote.cjs');await assert.rejects(awsStore('dev').put({bucket:'vyracare-nf-pilot-123456abcdef',key:'pointers/hml/current.json',body:'{}',ifNoneMatch:'*'}),/Invalid pilot/)});
 test('promotes only to a matching isolated environment bucket',async t=>{for(const environment of ['dev','hml','production']){const f=fixture(t,environment);f.args.bucket=`vyracare-nf-${environment}-pilot-123456abcdef`;await promote(f.args);await assert.rejects(promote({...f.args,bucket:'vyracare-nf-dev-pilot-123456abcdef',environment:environment==='dev'?'hml':environment}),/isolated/);}});
 test('rejects local and CDN changes after planning even if their bytes match',async t=>{const f=fixture(t);let changed=false;const fetcher=async url=>{if(!changed){changed=true;fs.writeFileSync(path.join(f.args.root,'native','a.js'),'tampered module')}return f.args.fetcher(url)};await assert.rejects(promote({...f.args,fetcher}),/Hash mismatch/);assert.equal(f.get().body,null)});
+
+test('accepts only the exact immutable cache header on verified release assets',async t=>{
+ const f=fixture(t);
+ const immutable=async url=>{
+  const response=await f.args.fetcher(url);
+  const headers=new Headers(response.headers);
+  headers.set('cache-control','public, max-age=86400, immutable');
+  return new Response(Buffer.from(await response.arrayBuffer()),{status:response.status,headers});
+ };
+ await promote({...f.args,fetcher:immutable});
+ assert.ok(f.get().body);
+ const blocked=fixture(t);
+ const wrong=async url=>{
+  const response=await blocked.args.fetcher(url);
+  const headers=new Headers(response.headers);
+  headers.set('cache-control','public, max-age=3600');
+  return new Response(Buffer.from(await response.arrayBuffer()),{status:response.status,headers});
+ };
+ await assert.rejects(promote({...blocked.args,fetcher:wrong}),/Headers invalid/);
+ assert.equal(blocked.get().body,null);
+});
