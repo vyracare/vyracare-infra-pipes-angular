@@ -14,7 +14,8 @@ async function verifyRemote(root,plan,fetcher){
   if(!response.ok)throw Error(`Remote object unavailable: ${file.key} (${response.status})`);
   const actualType=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
   if(actualType!==file.contentType.split(';')[0].trim().toLowerCase())throw Error(`MIME mismatch: ${file.key}`);
-  if(!(response.headers.get('cache-control')||'').toLowerCase().includes('no-cache') || response.headers.get('access-control-allow-origin')!=='*')throw Error(`Headers invalid: ${file.key}`);
+  const cacheControl=(response.headers.get('cache-control')||'').trim().toLowerCase();
+  if(!['no-cache','public, max-age=86400, immutable'].includes(cacheControl) || response.headers.get('access-control-allow-origin')!=='*')throw Error(`Headers invalid: ${file.key}`);
   const expected=relative==='artifact-provenance.json'?plan.artifactDigest:hashes[relative];
   const actual=crypto.createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
   if(!expected || actual!==expected)throw Error(`Hash mismatch: ${file.key}`);
