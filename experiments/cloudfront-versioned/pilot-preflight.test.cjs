@@ -6,6 +6,19 @@ const bucket = 'vyracare-nf-dev-pilot-123456abcdef';
 const plan = {environment:'dev',files:[{key:'releases/dev/example/entry.js',cacheControl:'no-cache'}]};
 function distribution() { return {Status:'Deployed',DomainName:'example.cloudfront.net',DistributionConfig:{Enabled:true,Origins:{Items:[{Id:'native-root',OriginPath:'',DomainName:`${bucket}.s3.us-east-1.amazonaws.com`,OriginAccessControlId:'oac'}]},DefaultCacheBehavior:{TargetOriginId:'native-root',CachePolicyId:'4135ea2d-6df8-44a3-9df3-4b5a84be39ad'}}}; }
 test('accepts the isolated deployed distribution', () => assert.equal(checkDistribution(distribution(),bucket,plan),'https://example.cloudfront.net'));
+test('accepts the explicitly approved immutable release cache function', () => {
+  const value = distribution();
+  value.DistributionConfig.CacheBehaviors = {Items:[{PathPattern:'/releases/dev/*',TargetOriginId:'native-root',CachePolicyId:'f222a223-0efe-42e1-a0f1-96b9eb4c177b',FunctionAssociations:{Items:[{FunctionARN:'arn:aws:cloudfront::510253726006:function/vyracare-native-versioned-cache-v1',EventType:'viewer-response'}]}}]};
+  assert.equal(checkDistribution(value,bucket,plan),'https://example.cloudfront.net');
+});
+test('rejects a function on the default behavior or an unexpected release function', () => {
+  const value = distribution();
+  value.DistributionConfig.DefaultCacheBehavior.FunctionAssociations = {Items:[{FunctionARN:'arn:aws:cloudfront::510253726006:function/vyracare-native-versioned-cache-v1',EventType:'viewer-response'}]};
+  assert.throws(() => checkDistribution(value,bucket,plan));
+  value.DistributionConfig.DefaultCacheBehavior.FunctionAssociations = undefined;
+  value.DistributionConfig.CacheBehaviors = {Items:[{PathPattern:'/releases/dev/*',TargetOriginId:'native-root',CachePolicyId:'f222a223-0efe-42e1-a0f1-96b9eb4c177b',FunctionAssociations:{Items:[{FunctionARN:'arn:aws:cloudfront::510253726006:function/other',EventType:'viewer-response'}]}}]};
+  assert.throws(() => checkDistribution(value,bucket,plan));
+});
 test('rejects mismatched bucket, origin, or deployment state', () => {
   assert.throws(()=>checkDistribution(distribution(),'vyracare-nf-hml-pilot-123456abcdef',plan));
   const wrong=distribution();wrong.DistributionConfig.Origins.Items[0].DomainName='other.s3.us-east-1.amazonaws.com';assert.throws(()=>checkDistribution(wrong,bucket,plan));
