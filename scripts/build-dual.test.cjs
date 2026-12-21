@@ -5,7 +5,7 @@ function fixture(t) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'vyracare-ci-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const git=(...args)=>cp.execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:'pipe'});
  git('init');git('config','user.email','ci@example.invalid');git('config','user.name','CI');
- const architect={build:{builder:'@angular-builders/custom-webpack:browser',options:{outputPath:'dist/legacy'}},'build-native':{builder:'@angular-architects/native-federation:build',configurations:{dev:{target:'app:native-esbuild:dev'}}},'native-esbuild':{builder:'@angular/build:application',options:{outputPath:'dist/native',browser:'src/main.native.ts'},configurations:{dev:{}}}};
+ const architect={build:{builder:'@angular-builders/custom-webpack:browser',options:{outputPath:'dist/legacy'},configurations:{dev:{}}},'build-native':{builder:'@angular-architects/native-federation:build',configurations:{dev:{target:'app:native-esbuild:dev'}}},'native-esbuild':{builder:'@angular/build:application',options:{outputPath:'dist/native',browser:'src/main.native.ts'},configurations:{dev:{}}}};
  fs.writeFileSync(path.join(root,'angular.json'),JSON.stringify({projects:{app:{architect}}}));git('add','angular.json');git('commit','-m','fixture');
  const sha=git('rev-parse','HEAD').trim();
  const call=(commit=sha,output='dist/package')=>cp.spawnSync(process.execPath,[script,'app','dev',commit,output],{cwd:root,encoding:'utf8'});
