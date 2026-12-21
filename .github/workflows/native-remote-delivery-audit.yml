@@ -1,0 +1,31 @@
+name: Native Federation remote delivery audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/scripts/native-remote-delivery-audit.mjs
+      - .github/scripts/native-remote-delivery-audit.test.mjs
+      - .github/workflows/native-remote-delivery-audit.yml
+  schedule:
+    - cron: "15 08 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit-public-remotes:
+    name: Verify public Native pointers and manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out audit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: "24"
+      - name: Test audit rules
+        run: node --test .github/scripts/native-remote-delivery-audit.test.mjs
+      - name: Check the five public remotes in each environment
+        run: node .github/scripts/native-remote-delivery-audit.mjs
