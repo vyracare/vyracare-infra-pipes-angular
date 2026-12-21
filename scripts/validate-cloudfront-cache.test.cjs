@@ -8,6 +8,18 @@ const plan = {environment: 'dev', files: [{key: 'releases/dev/abc/native/remoteE
 const config = () => ({Origins: {Items: [{Id: 'pilot', OriginPath: ''}]}, DefaultCacheBehavior: behavior(), CacheBehaviors: {Items: [{PathPattern: '/releases/*', ...behavior()}]}});
 
 test('checks release and pointer with caching disabled', () => assert.equal(validate(config(), plan, 'pilot').checkedReleaseFiles, 1));
+test('accepts the approved versioned cache policy only on the exact release path', () => {
+  const value = config();
+  value.CacheBehaviors.Items = [{PathPattern: '/releases/dev/*', ...behavior('f222a223-0efe-42e1-a0f1-96b9eb4c177b')}];
+  assert.equal(validate(value, plan, 'pilot').checkedReleaseFiles, 1);
+  value.CacheBehaviors.Items[0].PathPattern = '/releases/*';
+  assert.throws(() => validate(value, plan, 'pilot'));
+});
+test('rejects versioned release cache policy on the pointer path', () => {
+  const value = config();
+  value.CacheBehaviors.Items.unshift({PathPattern: '/pointers/*', ...behavior('f222a223-0efe-42e1-a0f1-96b9eb4c177b')});
+  assert.throws(() => validate(value, plan, 'pilot'));
+});
 test('handles optional slash and wildcard matching', () => {
   assert.ok(matches('releases/*', 'releases/dev/a'));
   assert.ok(matches('/pointers/?ev/*', 'pointers/dev/current.json'));
