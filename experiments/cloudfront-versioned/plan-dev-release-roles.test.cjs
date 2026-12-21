@@ -57,3 +57,36 @@ test('rejects the stable branch, environment, bucket and mutable workflow refere
     assert.throws(() => planDevReleaseRoles({ ...input, ...patch }));
   }
 });
+
+test('keeps the previous Dev reusable pin during a narrow transition to the current pin', () => {
+  const previousWorkflowSha = 'b'.repeat(40);
+  const currentWorkflowSha = 'c'.repeat(40);
+  const plan = planDevReleaseRoles({ ...input, workflowSha: currentWorkflowSha, previousWorkflowSha });
+  for (const [role, job] of [[plan.uploader, 'upload'], [plan.promoter, 'promote']]) {
+    const conditions = role.trust.Statement[0].Condition.StringEquals;
+    assert.deepEqual(conditions[prefix + 'job_workflow_ref'], [
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + previousWorkflowSha,
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + currentWorkflowSha
+    ]);
+    assert.equal(conditions[prefix + 'sub'], 'repo:vyracare/vyracare-app-dashboard-mfe:environment:nf-oidc-pilot');
+    assert.equal(conditions[prefix + 'ref'], input.callerRef);
+    assert.equal(conditions[prefix + 'aud'], 'sts.amazonaws.com');
+  }
+  assert.throws(() => planDevReleaseRoles({ ...input, previousWorkflowSha: input.workflowSha }));
+  assert.throws(() => planDevReleaseRoles({ ...input, previousWorkflowSha: 'refs/heads/main' }));
+});
+
+test('Dashboard compatibility keeps its separately observed prior Dev pin', () => {
+  const previousWorkflowSha = '64156685754ce40ba14f8c1ffed1c3ef7463b7bd';
+  const currentWorkflowSha = '5e19c0bd18aa11962b035a6d1c3fedd9dd89d8b0';
+  const plan = planDevReleaseRoles({ ...input, workflowSha: currentWorkflowSha, previousWorkflowSha });
+  for (const [role, job] of [[plan.uploader, 'upload'], [plan.promoter, 'promote']]) {
+    const conditions = role.trust.Statement[0].Condition.StringEquals;
+    assert.deepEqual(conditions[prefix + 'job_workflow_ref'], [
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + previousWorkflowSha,
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + currentWorkflowSha
+    ]);
+    assert.equal(conditions[prefix + 'sub'], 'repo:vyracare/vyracare-app-dashboard-mfe:environment:nf-oidc-pilot');
+    assert.equal(conditions[prefix + 'ref'], input.callerRef);
+  }
+});
