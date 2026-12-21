@@ -26,20 +26,47 @@ function checkLifecycle(bucket, execute = cp.execFileSync, environment = 'dev') 
   return auditLifecycle({state:'configured', configuration:JSON.parse(output)});
 }
 
+const VERSIONED_RELEASE_CACHE_POLICY_ID = 'f222a223-0efe-42e1-a0f1-96b9eb4c177b';
+const VERSIONED_RELEASE_CACHE_FUNCTION_ARN = 'arn:aws:cloudfront::510253726006:function/vyracare-native-versioned-cache-v1';
+
+function isApprovedReleaseCacheBehavior(behavior, environment) {
+  const functions = behavior?.FunctionAssociations?.Items || [];
+  return behavior?.PathPattern === `/releases/${environment}/*` &&
+    behavior.CachePolicyId === VERSIONED_RELEASE_CACHE_POLICY_ID &&
+    functions.length === 1 &&
+    functions[0].FunctionARN === VERSIONED_RELEASE_CACHE_FUNCTION_ARN &&
+    functions[0].EventType === 'viewer-response' &&
+    !(behavior?.LambdaFunctionAssociations?.Items || []).length;
+}
+
 function checkDistribution(distribution, bucket, plan) {
   if (!isDeliveryPilot(bucket, plan?.environment)) throw Error('Expected isolated pilot for the release environment');
   if (distribution?.Status !== 'Deployed' || distribution?.DistributionConfig?.Enabled !== true ||
-      !/^[a-z0-9]+\.cloudfront\.net$/.test(distribution.DomainName || '')) throw Error('Distribution is not deployed');
+      !/^[a-z0-9]+\\.cloudfront\\.net$/.test(distribution.DomainName || '')) throw Error('Distribution is not deployed');
   const config = distribution.DistributionConfig;
   const origins = (config.Origins?.Items || []).filter(item => item.Id === 'native-root');
   if (origins.length !== 1 || origins[0].DomainName !== `${bucket}.s3.us-east-1.amazonaws.com` || !origins[0].OriginAccessControlId) {
     throw Error('Distribution origin does not match the isolated pilot bucket');
   }
   if ((config.CustomErrorResponses?.Items || []).length) throw Error('Unexpected custom error responses');
-  for (const behavior of [config.DefaultCacheBehavior, ...(config.CacheBehaviors?.Items || [])]) {
-    if ((behavior?.FunctionAssociations?.Items || []).length || (behavior?.LambdaFunctionAssociations?.Items || []).length) {
+  const behaviors = [config.DefaultCacheBehavior, ...(config.CacheBehaviors?.Items || [])];
+  for (const behavior of behaviors) {
+    const functions = behavior?.FunctionAssociations?.Items || [];
+    const lambdas = behavior?.LambdaFunctionAssociations?.Items || [];
+    if (lambdas.length || (behavior === config.DefaultCacheBehavior && functions.length)) {
       throw Error('Unexpected edge functions');
     }
+    if (functions.length && !isApprovedReleaseCacheBehavior(behavior, plan.environment)) {
+      throw Error('Unexpected edge functions');
+    }
+  }
+  const releaseBehavior = (config.CacheBehaviors?.Items || []).filter(item =>
+    item.PathPattern === `/releases/${plan.environment}/*`);
+  if (releaseBehavior.length > 1 ||
+      (releaseBehavior.length === 1 &&
+       releaseBehavior[0].CachePolicyId === VERSIONED_RELEASE_CACHE_POLICY_ID &&
+       !isApprovedReleaseCacheBehavior(releaseBehavior[0], plan.environment))) {
+    throw Error('Unexpected versioned release cache behavior');
   }
   validate(config, plan, 'native-root');
   return `https://${distribution.DomainName}`;
