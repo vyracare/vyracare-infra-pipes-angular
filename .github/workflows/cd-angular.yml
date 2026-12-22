@@ -94,26 +94,6 @@ jobs:
         with:
           node-version: 24.15.0
 
-      # Instalar dependÃªncias
-      # Obter build path dinamicamente do angular.json
-      - name: Get build path dynamically
-        id: get-build-path
-        env:
-          REQUESTED_PROJECT: ${{ inputs.project }}
-        run: |
-          set -euo pipefail
-          PROJECT="${REQUESTED_PROJECT}"
-          if [ -z "$PROJECT" ]; then
-            echo "Nenhum input recebido, detectando primeiro projeto do angular.json..."
-            PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
-          fi
-          echo "Usando projeto: $PROJECT"
-          node --test .infra-pipes-angular/scripts/resolve-legacy-cd-output.test.cjs .infra-pipes-angular/scripts/validate-legacy-cd-artifact.test.cjs .infra-pipes-angular/scripts/list-legacy-build-folders.test.cjs .infra-pipes-angular/scripts/angular-cloudfront-origin.test.cjs
-          BUILD_PATH=$(node .infra-pipes-angular/scripts/resolve-legacy-cd-output.cjs angular.json "$PROJECT")
-          echo "Usando o outputPath: $BUILD_PATH"
-          echo "BUILD_PATH=$BUILD_PATH" >> $GITHUB_ENV
-          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
-
       - name: Resolve deployment context
         run: |
           set -euo pipefail
@@ -142,6 +122,26 @@ jobs:
             echo "RESOURCE_SUFFIX=-dev" >> $GITHUB_ENV
             echo "BUILD_CONFIGURATION=dev" >> $GITHUB_ENV
           fi
+
+      # Instalar dependÃªncias
+      # Obter build path dinamicamente do angular.json
+      - name: Get build path dynamically
+        id: get-build-path
+        env:
+          REQUESTED_PROJECT: ${{ inputs.project }}
+        run: |
+          set -euo pipefail
+          PROJECT="${REQUESTED_PROJECT}"
+          if [ -z "$PROJECT" ]; then
+            echo "Nenhum input recebido, detectando primeiro projeto do angular.json..."
+            PROJECT=$(node -p "Object.keys(require('./angular.json').projects)[0]")
+          fi
+          echo "Usando projeto: $PROJECT"
+          node --test .infra-pipes-angular/scripts/resolve-legacy-cd-output.test.cjs .infra-pipes-angular/scripts/validate-legacy-cd-artifact.test.cjs .infra-pipes-angular/scripts/list-legacy-build-folders.test.cjs .infra-pipes-angular/scripts/angular-cloudfront-origin.test.cjs
+          BUILD_PATH=$(node .infra-pipes-angular/scripts/resolve-legacy-cd-output.cjs angular.json "$PROJECT" "$BUILD_CONFIGURATION")
+          echo "Usando o outputPath: $BUILD_PATH"
+          echo "BUILD_PATH=$BUILD_PATH" >> $GITHUB_ENV
+          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
 
       - name: Validate AWS credentials
         run: |
