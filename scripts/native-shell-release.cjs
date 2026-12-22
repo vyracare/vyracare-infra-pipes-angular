@@ -63,6 +63,9 @@ function indexResources(html, target) {
     const attr = match[1].toLowerCase() === 'script' ? 'src' : 'href';
     const reference = match[0].match(new RegExp('\\b' + attr + '\\s*=\\s*("[^"]*"|\\x27[^\\x27]*\\x27)', 'i'))?.[1].slice(1, -1);
     if (!reference || reference.startsWith('https://')) continue;
+    const isModulePreload = match[1].toLowerCase() === 'link' &&
+      /\brel\s*=\s*["']?modulepreload["']?/i.test(match[0]);
+    if (isModulePreload && !/^(?:\/|\.\.?\/|https?:\/\/)/.test(reference)) continue;
     const key = reference.replace(/^\/|^\.\//, '');
     if (!safePath(key) || !contentTypes[path.extname(key)] ||
         (key.startsWith('shell-releases/') && !key.startsWith(target.releasePath))) {
@@ -71,7 +74,7 @@ function indexResources(html, target) {
     resources.push(key);
   }
   if (!resources.some(key => /^main(?:\.[a-f0-9]+)?\.js$/i.test(key) ||
-      (key.startsWith(target.releasePath) && /\/main-[A-Za-z0-9]+\.js$/.test(key)))) {
+      /(?:^|\/)main-[A-Za-z0-9]+\.js$/i.test(key))) {
     throw new Error('Index has no supported shell entry script');
   }
   return [...new Set(resources)];
