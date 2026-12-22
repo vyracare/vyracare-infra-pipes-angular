@@ -74,7 +74,7 @@ jobs:
           expected="$EXPECTED"
           if [[ "$expected" == current ]]; then
             expected="$(aws s3api head-object --bucket "$BUCKET" --key pointers/hml/current.json --query ETag --output text)"
-            [[ "$expected" =~ ^"?[a-fA-F0-9]{32}(-[0-9]+)?"?$ ]]
+            expected="$(node .infra-pipes-angular/scripts/normalize-s3-etag.cjs "$expected")"
           fi
           origin=$(node .infra-pipes-angular/experiments/cloudfront-versioned/pilot-preflight.cjs "$artifact" "$COMMIT" "$BUCKET" "$DISTRIBUTION" hml)
           promotion=$(node .infra-pipes-angular/experiments/cloudfront-versioned/promote.cjs "$artifact" "$COMMIT" hml "$origin" "$BUCKET" "$expected")
