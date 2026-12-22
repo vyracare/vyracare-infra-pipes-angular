@@ -53,10 +53,10 @@ function artifact(t) {
   return { directory, root, plan };
 }
 
-function services(originPath = originPaths.dev) {
+function services(originPath = originPaths.dev, activeIndex = old) {
   const changes = [];
   const liveTarget = checkDistribution(distribution(devTarget, originPath), devTarget);
-  const objects = new Map([[liveTarget.indexKey, { bytes: old, etag: '"' + '1'.repeat(32) + '"', mime: 'text/html' }],
+  const objects = new Map([[liveTarget.indexKey, { bytes: activeIndex, etag: '"' + '1'.repeat(32) + '"', mime: 'text/html' }],
     ['main.123abc.js', { bytes: Buffer.from('export {};'), mime: 'text/javascript' }]]);
   const AWS = {
     distribution: async target => distribution(target, originPath),
@@ -147,6 +147,28 @@ test('publishes with a backup and supports both idempotent retry and rollback', 
   await releaseShell({ target: dev, operation: 'rollback', expected: updated, rollback: prior }, AWS, fetch, confirm);
   assert.equal(sum(objects.get(dev.indexKey).bytes), prior);
   assert.ok(objects.has(candidate.index.key));
+});
+
+test('restores a legacy Angular index with bare module preloads and a hashed root entry', async () => {
+  const legacy = Buffer.from([
+    '<link rel="icon" type="image/webp" href="favicon.webp">',
+    '<link rel="stylesheet" href="styles-RMV7Q3XO.css">',
+    '<link rel="modulepreload" href="@angular/core">',
+    '<link rel="modulepreload" href="rxjs">',
+    '<script src="polyfills-44CKUDXI.js" type="module">',
+    '<script src="main-OWIL63JD.js" type="module-shim">'
+  ].join(''));
+  const legacySha = sum(legacy);
+  const { AWS, objects, fetch, confirm } = services(originPaths.dev, next);
+  objects.set(dev.backupPath + legacySha + '/index.html', { bytes: legacy, mime: 'text/html' });
+  objects.set('favicon.webp', { bytes: Buffer.from('icon'), mime: 'image/webp' });
+  objects.set('styles-RMV7Q3XO.css', { bytes: Buffer.from('body {}'), mime: 'text/css' });
+  objects.set('polyfills-44CKUDXI.js', { bytes: Buffer.from('export {};'), mime: 'text/javascript' });
+  objects.set('main-OWIL63JD.js', { bytes: Buffer.from('export {};'), mime: 'text/javascript' });
+
+  await releaseShell({ target: dev, operation: 'rollback', expected: updated, rollback: legacySha }, AWS, fetch, confirm);
+
+  assert.equal(sum(objects.get(dev.indexKey).bytes), legacySha);
 });
 
 test('keeps the default index when the CDN cannot prove immutable content', async t => {
