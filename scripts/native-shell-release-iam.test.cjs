@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'experiments', 'native-shell-release', 'roles', 'main.tf.json'), 'utf8'));
-const revision = 'vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@27dea56945a10bb322e870193bb2d2af755c86b0';
+const revision = 'vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@94588990143e01f91e4d3c6bad0cf3de6ca6514f';
 const environments = {
   dev: { subject: 'repo:vyracare/vyracare-infra-pipes-angular:environment:native-shell-dev', index: 'arn:aws:s3:::vyracare-app-shell-dev/??????????????/index.html' },
   hml: { subject: 'repo:vyracare/vyracare-infra-pipes-angular:environment:native-shell-hml', index: 'arn:aws:s3:::vyracare-app-shell/blue/??????????????/index.html' },
