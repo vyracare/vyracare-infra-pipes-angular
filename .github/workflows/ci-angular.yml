@@ -63,7 +63,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24.15.0
+          node-version: 26.15.1
 
       - name: Validate AWS credentials
         if: ${{ env.CODEARTIFACT_DOMAIN != '' }}
@@ -253,7 +253,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24.15.0
+          node-version: 26.15.1
 
       - name: Validate AWS credentials
         if: ${{ env.CODEARTIFACT_DOMAIN != '' }}
