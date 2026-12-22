@@ -38,5 +38,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.15.0
+          node-version: 26.15.1
       - run: node --test scripts/resolve-legacy-cd-output.test.cjs scripts/validate-legacy-cd-artifact.test.cjs scripts/cd-workflow-order.test.cjs scripts/native-shell-release.test.cjs scripts/native-shell-dispatch.test.cjs scripts/native-shell-release-iam.test.cjs scripts/native-shell-csp.test.cjs scripts/native-remote-cache.test.cjs
