@@ -41,7 +41,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@27dea56945a10bb322e870193bb2d2af755c86b0
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/native-shell-release.yml@94588990143e01f91e4d3c6bad0cf3de6ca6514f
     with:
       environment: ${{ inputs.environment }}
       operation: ${{ inputs.operation }}

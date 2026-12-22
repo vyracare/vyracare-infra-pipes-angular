@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'native-shell-dispatch.yml'), 'utf8');
-const releaseRevision = '27dea56945a10bb322e870193bb2d2af755c86b0';
+const releaseRevision = '94588990143e01f91e4d3c6bad0cf3de6ca6514f';
 
 test('dispatch calls the merged Native release workflow revision from main', () => {
   assert.match(workflow, /if:\s*github\.ref\s*==\s*'refs\/heads\/main'/);
