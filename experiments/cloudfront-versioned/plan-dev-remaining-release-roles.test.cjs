@@ -37,6 +37,7 @@ test('static Dev role contracts temporarily accept the observed prior pin and th
     for (const [kind, job] of [['uploader', 'upload'], ['promoter', 'promote']]) {
       const policy = JSON.parse(roles[remote + '_' + kind].assume_role_policy);
       const conditions = policy.Statement[0].Condition.StringEquals;
+      assert.equal(policy.Statement.length, 2);
       assert.deepEqual(conditions[oidc + ':job_workflow_ref'], [
         'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + previousWorkflowSha,
         'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + currentWorkflowSha
@@ -44,6 +45,12 @@ test('static Dev role contracts temporarily accept the observed prior pin and th
       assert.equal(conditions[oidc + ':ref'], 'refs/heads/experiment/native-federation-' + remote);
       assert.equal(conditions[oidc + ':sub'], expectedSubjects[remote]);
       assert.equal(conditions[oidc + ':aud'], 'sts.amazonaws.com');
+      const mainConditions = policy.Statement[1].Condition.StringEquals;
+      assert.equal(mainConditions[oidc + ':ref'], 'refs/heads/main');
+      assert.equal(mainConditions[oidc + ':job_workflow_ref'],
+        'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + currentWorkflowSha);
+      assert.equal(mainConditions[oidc + ':sub'], expectedSubjects[remote]);
+      assert.equal(mainConditions[oidc + ':aud'], 'sts.amazonaws.com');
     }
   }
 });
@@ -54,11 +61,17 @@ for (const remote of remotes) {
     const callerRef = 'refs/heads/experiment/native-federation-' + remote;
     const data = planDevReleaseRoles({ ...approved, remote, bucket, callerRef });
     for (const [kind, workflow] of [['uploader', 'upload'], ['promoter', 'promote']]) {
-      const statement = data[kind].trust.Statement[0].Condition.StringEquals;
+      const policy = data[kind].trust;
+      assert.equal(policy.Statement.length, 2);
+      const statement = policy.Statement[0].Condition.StringEquals;
       const subject = remote === 'finance' ? 'repo:vyracare@232079025/vyracare-app-finance-mfe@1455344612' : 'repo:vyracare/vyracare-app-' + remote + '-mfe';
       assert.equal(statement[oidc + ':sub'], subject + ':environment:nf-oidc-pilot');
       assert.equal(statement[oidc + ':ref'], callerRef);
       assert.equal(statement[oidc + ':job_workflow_ref'], 'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + workflow + '.yml@' + workflowSha);
+      const mainStatement = policy.Statement[1].Condition.StringEquals;
+      assert.equal(mainStatement[oidc + ':ref'], 'refs/heads/main');
+      assert.equal(mainStatement[oidc + ':job_workflow_ref'], 'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + workflow + '.yml@' + workflowSha);
+      assert.equal(mainStatement[oidc + ':sub'], subject + ':environment:nf-oidc-pilot');
       assert.ok(data[kind].permissions.Statement.every(grant => String(grant.Resource).includes(bucket) || String(grant.Resource).endsWith('/' + approved.distributionId)));
     }
     const other = remotes.find(name => name !== remote);
