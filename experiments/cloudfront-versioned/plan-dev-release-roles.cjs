@@ -6,7 +6,7 @@ const approvedRemotes = new Set(['dashboard', 'user', 'profile', 'proceedings', 
 const pilotEnvironment = 'nf-oidc-pilot';
 const oidc = 'token.actions.githubusercontent.com';
 
-function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, callerRef, githubEnvironment, remote = 'dashboard' }) {
+function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, previousWorkflowSha, callerRef, githubEnvironment, remote = 'dashboard' }) {
   if (!approvedRemotes.has(remote)) throw new Error('Expected an approved remote in the isolated Dev pilot');
   const caller = 'vyracare/vyracare-app-' + remote + '-mfe';
   const pilotRef = 'refs/heads/experiment/native-federation-' + remote;
@@ -25,15 +25,23 @@ function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, cal
   if (!/^[a-f0-9]{40}$/.test(workflowSha || '')) {
     throw new Error('Expected the exact reusable workflow commit');
   }
+  if (previousWorkflowSha !== undefined && (!/^[a-f0-9]{40}$/.test(previousWorkflowSha || '') || previousWorkflowSha === workflowSha)) {
+    throw new Error('The previous reusable workflow commit must be a distinct exact SHA');
+  }
   if (callerRef !== pilotRef || githubEnvironment !== pilotEnvironment) {
     throw new Error('The caller must match the isolated remote branch and environment');
   }
 
   const workflowRoot = 'vyracare/vyracare-infra-pipes-angular/.github/workflows';
+  const workflowRefs = filename => {
+    const refs = [workflowSha];
+    if (previousWorkflowSha !== undefined) refs.unshift(previousWorkflowSha);
+    return refs.map(sha => workflowRoot + '/' + filename + '@' + sha);
+  };
   const design = releaseIamDesign({
     account, bucket, environment: 'dev',
-    uploaderWorkflow: workflowRoot + '/pilot-release-upload.yml@' + workflowSha,
-    promoterWorkflow: workflowRoot + '/pilot-release-promote.yml@' + workflowSha
+    uploaderWorkflow: workflowRefs('pilot-release-upload.yml'),
+    promoterWorkflow: workflowRefs('pilot-release-promote.yml')
   });
   const suffix = bucket.slice(-12);
   const distribution = 'arn:aws:cloudfront::' + account + ':distribution/' + distributionId;
