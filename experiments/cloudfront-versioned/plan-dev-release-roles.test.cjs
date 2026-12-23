@@ -20,12 +20,19 @@ test('fits the actual Dev-only workflows and pins each role to its own reusable 
   assert.equal(plan.uploader.roleName, 'vyracare-nf-release-up-012345abcdef');
   assert.equal(plan.promoter.roleName, 'vyracare-nf-release-promote-012345abcdef');
   for (const [role, job] of [[plan.uploader, 'upload'], [plan.promoter, 'promote']]) {
+    assert.equal(role.trust.Statement.length, 2);
     const conditions = role.trust.Statement[0].Condition.StringEquals;
     assert.equal(conditions[prefix + 'aud'], 'sts.amazonaws.com');
     assert.equal(conditions[prefix + 'sub'], 'repo:vyracare/vyracare-app-dashboard-mfe:environment:nf-oidc-pilot');
     assert.equal(conditions[prefix + 'ref'], input.callerRef);
     assert.equal(conditions[prefix + 'job_workflow_ref'],
       'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + input.workflowSha);
+    const mainConditions = role.trust.Statement[1].Condition.StringEquals;
+    assert.equal(mainConditions[prefix + 'ref'], 'refs/heads/main');
+    assert.equal(mainConditions[prefix + 'job_workflow_ref'],
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + input.workflowSha);
+    assert.equal(mainConditions[prefix + 'sub'], conditions[prefix + 'sub']);
+    assert.equal(mainConditions[prefix + 'aud'], 'sts.amazonaws.com');
     assert.deepEqual(role.permissions.Statement.find(statement => statement.Action === 'cloudfront:GetDistribution'), {
       Sid: 'ReadPilotDistribution',
       Effect: 'Allow',
@@ -71,6 +78,10 @@ test('keeps the previous Dev reusable pin during a narrow transition to the curr
     assert.equal(conditions[prefix + 'sub'], 'repo:vyracare/vyracare-app-dashboard-mfe:environment:nf-oidc-pilot');
     assert.equal(conditions[prefix + 'ref'], input.callerRef);
     assert.equal(conditions[prefix + 'aud'], 'sts.amazonaws.com');
+    const mainConditions = role.trust.Statement[1].Condition.StringEquals;
+    assert.equal(mainConditions[prefix + 'ref'], 'refs/heads/main');
+    assert.equal(mainConditions[prefix + 'job_workflow_ref'],
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + currentWorkflowSha);
   }
   assert.throws(() => planDevReleaseRoles({ ...input, previousWorkflowSha: input.workflowSha }));
   assert.throws(() => planDevReleaseRoles({ ...input, previousWorkflowSha: 'refs/heads/main' }));
@@ -88,5 +99,9 @@ test('Dashboard compatibility keeps its separately observed prior Dev pin', () =
     ]);
     assert.equal(conditions[prefix + 'sub'], 'repo:vyracare/vyracare-app-dashboard-mfe:environment:nf-oidc-pilot');
     assert.equal(conditions[prefix + 'ref'], input.callerRef);
+    const mainConditions = role.trust.Statement[1].Condition.StringEquals;
+    assert.equal(mainConditions[prefix + 'ref'], 'refs/heads/main');
+    assert.equal(mainConditions[prefix + 'job_workflow_ref'],
+      'vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-' + job + '.yml@' + currentWorkflowSha);
   }
 });

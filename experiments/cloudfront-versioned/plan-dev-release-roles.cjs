@@ -46,11 +46,23 @@ function planDevReleaseRoles({ account, bucket, distributionId, workflowSha, pre
   const suffix = bucket.slice(-12);
   const distribution = 'arn:aws:cloudfront::' + account + ':distribution/' + distributionId;
 
-  for (const role of Object.values(design)) {
+  for (const [kind, role] of Object.entries(design)) {
     const conditions = role.trust.Statement[0].Condition.StringEquals;
     const subject = remote === 'finance' ? 'repo:vyracare@232079025/vyracare-app-finance-mfe@1455344612' : 'repo:' + caller;
     conditions[oidc + ':sub'] = subject + ':environment:' + pilotEnvironment;
     conditions[oidc + ':ref'] = pilotRef;
+    const workflow = kind === 'uploader' ? 'pilot-release-upload.yml' : 'pilot-release-promote.yml';
+    const mainStatement = {
+      Effect: 'Allow',
+      Principal: role.trust.Statement[0].Principal,
+      Action: 'sts:AssumeRoleWithWebIdentity',
+      Condition: { StringEquals: {
+        ...conditions,
+        [oidc + ':ref']: 'refs/heads/main',
+        [oidc + ':job_workflow_ref']: workflowRoot + '/' + workflow + '@' + workflowSha
+      } }
+    };
+    role.trust.Statement.push(mainStatement);
     role.permissions.Statement.push({
       Sid: 'ReadPilotDistribution',
       Effect: 'Allow',
