@@ -6,7 +6,7 @@ const { mkdtemp, readFile, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { restorePackage, rollback } = require('./rollback-retained-dev.cjs');
+const { restorePackage, rollback, verifyAngularCoreCompatibility } = require('./rollback-retained-dev.cjs');
 
 const digest = body => createHash('sha256').update(body).digest('hex');
 const origin = 'https://test123.cloudfront.net';
@@ -92,4 +92,15 @@ test('rejects cross-environment writes and confirmation for a different environm
     await assert.rejects(rollback({ ...common, environment, bucket, confirmation: 'ROLLBACK DEV' }), /confirmation/);
     await assert.rejects(rollback({ ...common, bucket, confirmation: 'ROLLBACK DEV' }), /isolated DEV bucket/);
   }
+});
+
+test('rejects an individual production rollback that changes the strict Angular singleton', () => {
+  const manifest = (version, requiredVersion = version) => ({ shared: [
+    { packageName: '@angular/core', version, requiredVersion, singleton: true, strictVersion: true },
+  ] });
+  const current = manifest('22.3.4');
+  assert.doesNotThrow(() => verifyAngularCoreCompatibility(current, manifest('22.3.4')));
+  assert.throws(() => verifyAngularCoreCompatibility(current, manifest('22.3.0')), /changes the production Angular Core contract/);
+  assert.throws(() => verifyAngularCoreCompatibility(current, manifest('22.3.4', '^22.3.4')), /changes the production Angular Core contract/);
+  assert.throws(() => verifyAngularCoreCompatibility(current, { shared: [] }), /strict singleton Angular Core contract/);
 });

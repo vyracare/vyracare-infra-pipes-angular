@@ -2,7 +2,7 @@
 
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { mkdtemp, mkdir, rm, writeFile } = require('node:fs/promises');
+const { mkdtemp, mkdir, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { planVersionedRelease } = require('../../scripts/plan-versioned-release.cjs');
@@ -59,6 +59,35 @@ async function restorePackage(root, origin, commit, digest, fetcher = fetch, env
   }
 }
 
+function verifyAngularCoreCompatibility(current, target) {
+  function contract(manifest) {
+    const cores = Array.isArray(manifest?.shared)
+      ? manifest.shared.filter(shared => shared?.packageName === '@angular/core')
+      : [];
+    const [core] = cores;
+    if (cores.length !== 1 || core.singleton !== true || core.strictVersion !== true ||
+        typeof core.version !== 'string' || typeof core.requiredVersion !== 'string') {
+      throw new Error('Expected a strict singleton Angular Core contract in the production manifest');
+    }
+    return core;
+  }
+  const active = contract(current);
+  const candidate = contract(target);
+  if (active.version !== candidate.version || active.requiredVersion !== candidate.requiredVersion) {
+    throw new Error('The retained release changes the production Angular Core contract');
+  }
+}
+
+async function verifyProductionCompatibility(root, origin, fetcher) {
+  const currentPointer = JSON.parse(await download(origin + '/pointers/production/current.json', fetcher));
+  const currentEntry = new URL(currentPointer.nativeEntry);
+  if (currentPointer.environment !== 'production' || currentEntry.origin !== origin ||
+      !/^\/releases\/production\/[a-f0-9]{40}\/[a-f0-9]{64}\/native\/remoteEntry\.json$/.test(currentEntry.pathname) ||
+      currentEntry.search || currentEntry.hash) throw new Error('Current production release is outside its versioned distribution');
+  const active = JSON.parse(await download(currentEntry.href, fetcher));
+  const previous = JSON.parse(await readFile(path.join(root, 'native', 'remoteEntry.json')));
+  verifyAngularCoreCompatibility(active, previous);
+}
 async function rollback({ bucket, distributionId, commit, digest, expected, confirmation, environment = 'dev' }) {
   if (!deliveryEnvironments.includes(environment)) throw new Error('Unsupported delivery environment');
   const scopedBucket = new RegExp('^vyracare-nf-' + environment + '-pilot-[a-f0-9]{12}$');
@@ -86,6 +115,7 @@ async function rollback({ bucket, distributionId, commit, digest, expected, conf
       await verifyRemote(root, plan, fetch);
       return { entry: plan.nativeEntry, files: plan.files.length, updated: false };
     }
+    if (environment === 'production') await verifyProductionCompatibility(root, origin, fetch);
     const result = await promote({ root, commit, environment, origin, bucket, expected, store: awsStore(environment) });
     return { ...result, updated: true };
   } finally {
@@ -117,4 +147,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { restorePackage, rollback, main };
+module.exports = { restorePackage, rollback, main, verifyAngularCoreCompatibility };
