@@ -6,14 +6,14 @@ const { mkdtemp, readFile, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { restorePackage, rollback } = require('./rollback-retained-dev.cjs');
+const { restorePackage, rollback, verifyAngularCoreCompatibility } = require('./rollback-retained-dev.cjs');
 
 const digest = body => createHash('sha256').update(body).digest('hex');
 const origin = 'https://test123.cloudfront.net';
 const commit = 'a'.repeat(40);
 const files = { 'native/remoteEntry.json': '{"name":"finance"}', 'remoteEntry.js': 'export {}' };
 
-async function fixture(t, { hashes, servedFiles = files, stage = 'dev', expectedDigest } = {}) {
+async function fixture(t, { hashes, servedFiles = files, stage = 'dev', requestStage = 'dev', expectedDigest } = {}) {
   const root = await mkdtemp(path.join(tmpdir(), 'retained-rollback-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const provenance = JSON.stringify({
@@ -22,7 +22,7 @@ async function fixture(t, { hashes, servedFiles = files, stage = 'dev', expected
     sha256: hashes || Object.fromEntries(Object.entries(files).map(([name, body]) => [name, digest(body)])),
   });
   const releaseDigest = expectedDigest || digest(provenance);
-  const prefix = origin + '/releases/dev/' + commit + '/' + releaseDigest + '/';
+  const prefix = origin + '/releases/' + requestStage + '/' + commit + '/' + releaseDigest + '/';
   const requests = [];
   const fetcher = async (url, options) => {
     assert.equal(options.redirect, 'error');
@@ -46,7 +46,7 @@ test('recreates the published package from content-addressed objects', async t =
 test('rejects an incorrect provenance digest and another environment', async t => {
   for (const [options, error] of [
     [{ expectedDigest: 'b'.repeat(64) }, /provenance digest/],
-    [{ stage: 'hml' }, /selected Dev release/],
+    [{ stage: 'hml' }, /selected DEV release/],
   ]) {
     const { root, releaseDigest, requests, fetcher } = await fixture(t, options);
     await assert.rejects(restorePackage(root, origin, commit, releaseDigest, fetcher), error);
@@ -74,5 +74,33 @@ test('requires a conditional write and exact Dev confirmation before calling AWS
   const options = { bucket: 'vyracare-nf-dev-pilot-123456789abc', distributionId: 'EEXAMPLE' };
   await assert.rejects(rollback({ ...options, expected: 'create', confirmation: 'ROLLBACK DEV' }), /exact quoted S3 ETag/);
   await assert.rejects(rollback({ ...options, expected: '"' + 'b'.repeat(32) + '"' }), /ROLLBACK DEV confirmation/);
-  await assert.rejects(rollback({ ...options, bucket: 'vyracare-nf-hml-pilot-123456789abc' }), /isolated Dev bucket/);
+  await assert.rejects(rollback({ ...options, bucket: 'vyracare-nf-hml-pilot-123456789abc' }), /isolated DEV bucket/);
+});
+
+test('recreates retained HML and production releases in their own environment', async t => {
+  for (const stage of ['hml', 'production']) {
+    const { root, releaseDigest, fetcher } = await fixture(t, { stage, requestStage: stage });
+    await restorePackage(root, origin, commit, releaseDigest, fetcher, stage);
+    assert.equal(await readFile(path.join(root, 'native', 'remoteEntry.json'), 'utf8'), files['native/remoteEntry.json']);
+  }
+});
+
+test('rejects cross-environment writes and confirmation for a different environment', async () => {
+  const common = { distributionId: 'EEXAMPLE', expected: '"' + 'b'.repeat(32) + '"' };
+  for (const environment of ['hml', 'production']) {
+    const bucket = 'vyracare-nf-' + environment + '-pilot-123456789abc';
+    await assert.rejects(rollback({ ...common, environment, bucket, confirmation: 'ROLLBACK DEV' }), /confirmation/);
+    await assert.rejects(rollback({ ...common, bucket, confirmation: 'ROLLBACK DEV' }), /isolated DEV bucket/);
+  }
+});
+
+test('rejects an individual production rollback that changes the strict Angular singleton', () => {
+  const manifest = (version, requiredVersion = version) => ({ shared: [
+    { packageName: '@angular/core', version, requiredVersion, singleton: true, strictVersion: true },
+  ] });
+  const current = manifest('22.3.4');
+  assert.doesNotThrow(() => verifyAngularCoreCompatibility(current, manifest('22.3.4')));
+  assert.throws(() => verifyAngularCoreCompatibility(current, manifest('22.3.0')), /changes the production Angular Core contract/);
+  assert.throws(() => verifyAngularCoreCompatibility(current, manifest('22.3.4', '^22.3.4')), /changes the production Angular Core contract/);
+  assert.throws(() => verifyAngularCoreCompatibility(current, { shared: [] }), /strict singleton Angular Core contract/);
 });
