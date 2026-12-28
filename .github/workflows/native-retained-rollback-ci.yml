@@ -1,4 +1,4 @@
-name: Validate retained Native Dev rollback
+name: Validate retained Native rollback
 
 on:
   pull_request:
